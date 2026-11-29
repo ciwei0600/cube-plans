@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>磁力方块图纸 · 项目管理</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chips .btn{border-radius:20px;padding:8px 15px;font-size:15px}
+.chips .btn small{opacity:.7;margin-left:4px;font-size:12px}
+.chips.th .btn{padding:7px 13px;font-size:14px}
+.chips .btn.empty0{opacity:.55}
+.agedesc{color:var(--muted);font-size:14px;margin:0 0 10px;min-height:20px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 14px}
+.tools input{flex:1;min-width:180px;font-size:16px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px}
+.sec{margin:18px 0 10px;display:flex;align-items:baseline;gap:10px}
+.sec h2{margin:0;font-size:19px}
+.sec span{color:var(--muted);font-size:13px}
+.pcard{position:relative}
+.pcard img{background:linear-gradient(180deg,#f3f8fd,#d6e6f6)}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.meta span{font-size:12px;background:#eef3f8;color:#3a5068;border-radius:20px;padding:2px 9px}
+.stars{color:#f0a020;letter-spacing:1px}
+.done{position:absolute;top:10px;right:10px;background:var(--ok);color:#fff;font-size:12px;border-radius:20px;padding:3px 10px}
+.fav{position:absolute;top:6px;left:8px;font-size:24px;color:#f0a020;text-shadow:0 1px 2px #fff}
+.mats{margin:22px 0 8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.mats summary{cursor:pointer;font-weight:600}
+#mats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#mats span{display:flex;flex-direction:column;align-items:center;font-size:12px;width:64px}
+#mats img{width:56px;height:56px}
+.mats p{font-size:13px;color:var(--muted);margin:8px 0 2px}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" href="/">‹</a>
+  <h1>磁力方块图纸</h1>
+</div>
+<div class="wrap">
+  <div class="chips" id="ages"></div>
+  <p class="agedesc" id="agedesc"></p>
+  <div class="chips th" id="themes"></div>
+  <div class="tools">
+    <input id="q" placeholder="搜索：小树、城门、小黄鸭…">
+    <button class="btn" id="fFav">★ 收藏</button>
+    <button class="btn" id="fTodo">还没搭过</button>
+  </div>
+  <div id="list"></div>
+  <details class="mats" id="matsBox"><summary>图纸里用到的 14 种方块</summary><div id="mats"></div>
+    <p>每家的套装不一样。没有的方块，用颜色差不多的代替就行（没有玻璃用雪块，没有金块用沙子，没有岩浆用红砖）。</p></details>
+  <div class="empty" id="empty" hidden></div>
+</div>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let D = null, age = localStorage.getItem('cube.age') || '3-4', theme = localStorage.getItem('cube.theme') || 'all',
+  onlyFav = false, onlyTodo = false;
+
+async function load() {
+  const r = await fetch('api/plans', { cache: 'no-store' });
+  if (r.status === 401) return location.href = '/login.html?next=' + encodeURIComponent(location.pathname);
+  D = await r.json();
+  if (age !== 'all' && !D.ages.some(a => a.id === age)) age = 'all';
+  if (theme !== 'all' && !D.themes.some(t => t.id === theme)) theme = 'all';
+  document.getElementById('mats').innerHTML = (D.mats || []).map(m => `<span><img src="data/mat-${esc(m.id)}.png?v=${esc(D.version)}" alt="">${esc(m.name.replace('方块', ''))}</span>`).join('');
+  render();
+}
+const inAge = p => age === 'all' || p.age === age;
+function card(p) {
+  const fav = D.state.fav, done = D.state.done;
+  const ageName = (D.ages.find(x => x.id === p.age) || {}).name || p.age;
+  return `<a class="pcard" href="plan.html?id=${encodeURIComponent(p.id)}">
+    <img src="data/${encodeURIComponent(p.id)}/${esc(p.cover)}?v=${esc(D.version)}" alt="" loading="lazy">
+    ${done[p.id] ? '<span class="done">搭过了</span>' : ''}${fav[p.id] ? '<span class="fav">★</span>' : ''}
+    <div class="b"><h2>${esc(p.name)}</h2>
+      <p>${esc(p.desc)}</p>
+      <div class="meta">${age === 'all' ? `<span>${esc(ageName)}</span>` : ''}<span>${p.pieces} 块</span><span>${p.steps.length} 步</span>
+        <span>约 ${p.minutes} 分钟</span><span class="stars">${'★'.repeat(p.level)}${'☆'.repeat(3 - p.level)}</span></div>
+    </div></a>`;
+}
+function render() {
+  const cntA = id => D.plans.filter(p => id === 'all' || p.age === id).length;
+  document.getElementById('ages').innerHTML = [{ id: 'all', name: '全部年龄' }, ...D.ages].map(a =>
+    `<button class="btn ${a.id === age ? 'on' : ''} ${cntA(a.id) ? '' : 'empty0'}" data-a="${esc(a.id)}">${esc(a.name)}<small>${cntA(a.id)}</small></button>`).join('');
+  document.querySelectorAll('#ages .btn').forEach(b => b.onclick = () => { age = b.dataset.a; localStorage.setItem('cube.age', age); render(); });
+  const a = D.ages.find(x => x.id === age);
+  document.getElementById('agedesc').textContent = a ? `${a.name}：${a.desc}` : `共 ${D.plans.length} 份图纸`;
+
+  const cntT = id => D.plans.filter(p => inAge(p) && (id === 'all' || p.theme === id)).length;
+  document.getElementById('themes').innerHTML = [{ id: 'all', name: '全部主题', icon: '' }, ...D.themes].map(t =>
+    `<button class="btn ${t.id === theme ? 'on' : ''} ${cntT(t.id) ? '' : 'empty0'}" data-t="${esc(t.id)}">${t.icon ? esc(t.icon) + ' ' : ''}${esc(t.name)}<small>${cntT(t.id)}</small></button>`).join('');
+  document.querySelectorAll('#themes .btn').forEach(b => b.onclick = () => { theme = b.dataset.t; localStorage.setItem('cube.theme', theme); render(); });
+
+  const q = document.getElementById('q').value.trim();
+  const ok = p => inAge(p) && (theme === 'all' || p.theme === theme) && (!q || (p.name + p.desc).includes(q))
+    && (!onlyFav || D.state.fav[p.id]) && (!onlyTodo || !D.state.done[p.id]);
+  const list = D.plans.filter(ok);
+  // grouped by theme (in theme order); one section when a theme is picked
+  document.getElementById('list').innerHTML = D.themes.map(t => {
+    const ps = list.filter(p => p.theme === t.id);
+    if (!ps.length) return '';
+    return `<div class="sec"><h2>${esc(t.icon)} ${esc(t.name)}</h2><span>${ps.length} 份 · ${esc(t.desc)}</span></div>
+      <div class="grid">${ps.map(card).join('')}</div>`;
+  }).join('');
+  const em = document.getElementById('empty');
+  em.hidden = list.length > 0;
+  em.textContent = q || onlyFav || onlyTodo ? '没有符合条件的图纸' : '这里还没有图纸';
+  document.getElementById('fFav').classList.toggle('on', onlyFav);
+  document.getElementById('fTodo').classList.toggle('on', onlyTodo);
+}
+document.getElementById('q').oninput = render;
+document.getElementById('fFav').onclick = () => { onlyFav = !onlyFav; render(); };
+document.getElementById('fTodo').onclick = () => { onlyTodo = !onlyTodo; render(); };
+load();
+</script>
+</body>
+</html>
