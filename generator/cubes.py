@@ -1,8 +1,8 @@
 """
 Magnetic pixel cubes (about 3 cm, magnets on all six faces): geometry, validation and rendering.
 
-Grid: x, y, z in cube units. Every cube is one material with an 8x8 pixel texture per face
-(own procedural textures: generic materials, not copied from any game).
+Grid: x, y, z in cube units. Every cube has one colour
+(plain colours: the plans are shape-first, colour is only a suggestion).
   C(x, y, z, mat)            one cube
   row(mat, x, y, z, n, axis) n cubes in a line ('x', 'y' or 'z')
 Validation: no overlap, z >= 0, every group of cubes stands on the table during the build,
@@ -17,141 +17,33 @@ E = 30.0          # cube edge (mm)
 GAP = 0.7         # visual gap between neighbours
 N = 8             # texture pixels per face edge
 
-MATS = {  # id -> zh name
-    "grass": "草地", "dirt": "泥土", "stone": "石头", "cobble": "碎石", "log": "原木", "planks": "木板",
-    "leaves": "树叶", "sand": "沙子", "water": "水", "glass": "玻璃", "brick": "红砖", "snow": "雪块",
-    "lava": "岩浆", "gold": "金块",
+# Plans are shape-first: cubes are drawn in plain colours (colour = only a suggestion, e.g. to tell head from body).
+MATS = {  # id -> (zh name, hex)
+    "red": ("红色", "#E0443A"), "orange": ("橙色", "#F28A2E"), "yellow": ("黄色", "#F6C935"),
+    "green": ("绿色", "#5BB547"), "dgreen": ("深绿色", "#2F7D3A"), "blue": ("蓝色", "#3F7FD6"),
+    "lblue": ("浅蓝色", "#8CC8EE"), "brown": ("棕色", "#8A5A36"), "tan": ("米色", "#E2C891"),
+    "white": ("白色", "#F3F5F7"), "gray": ("灰色", "#9AA1A8"), "dgray": ("深灰色", "#5E656C"),
+    "pink": ("粉色", "#F29CBF"), "purple": ("紫色", "#9468C8"),
 }
 ORDER = list(MATS)
 
 
 def full_name(mat):
-    n = MATS[mat]
-    return n if n.endswith("块") else n + "方块"
-
-# ------------------------------------------------------------------ textures
-PAL = {
-    "grass": [(96, 160, 54), (110, 176, 62), (82, 142, 46), (122, 186, 72)],
-    "dirt": [(134, 96, 67), (121, 85, 58), (150, 108, 76), (106, 76, 50)],
-    "stone": [(126, 126, 126), (116, 116, 116), (138, 138, 138), (104, 104, 104)],
-    "bark": [(104, 82, 52), (86, 67, 41), (120, 96, 62), (94, 74, 46)],
-    "leaves": [(52, 112, 36), (70, 136, 46), (42, 92, 30), (86, 152, 56)],
-    "sand": [(220, 208, 164), (211, 197, 151), (229, 217, 174), (204, 189, 142)],
-    "water": [(46, 92, 202), (60, 112, 216), (36, 76, 182), (82, 132, 226)],
-    "snow": [(242, 248, 252), (230, 239, 246), (250, 252, 255), (222, 232, 241)],
-    "lava": [(232, 102, 22), (250, 150, 32), (255, 204, 64), (202, 62, 12)],
-}
+    return MATS[mat][0] + "方块"
 
 
-def _noise(rng, pal, w=(4, 3, 2, 1)):
-    p = np.array(w, float); p /= p.sum()
-    idx = rng.choice(len(pal), size=(N, N), p=p)
-    return np.array(pal, np.uint8)[idx]
+def _rgb(h):
+    h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
 def texture(mat, face):
-    """face: 'top', 'bottom' or 'side' -> (8, 8, 3) uint8, row 0 = top edge of a side face"""
-    rng = np.random.default_rng(ORDER.index(mat) * 7 + ("top", "bottom", "side").index(face))
-    if mat == "grass":
-        if face == "top":
-            return _noise(rng, PAL["grass"])
-        t = _noise(rng, PAL["dirt"])
-        if face == "side":
-            g = _noise(rng, PAL["grass"])
-            t[:2] = g[:2]
-            for c in range(N):
-                if rng.random() < 0.55:
-                    t[2, c] = g[2, c]
-                    if rng.random() < 0.3:
-                        t[3, c] = g[3, c]
-        return t
-    if mat == "dirt":
-        t = _noise(rng, PAL["dirt"])
-        for _ in range(3):
-            t[rng.integers(N), rng.integers(N)] = (140, 136, 130)
-        return t
-    if mat == "stone":
-        t = _noise(rng, PAL["stone"], (5, 3, 2, 1))
-        for _ in range(3):
-            r, c = rng.integers(N), rng.integers(N - 2)
-            t[r, c:c + 3] = (96, 96, 96)
-        return t
-    if mat == "cobble":
-        m = ["0001.000", "0001.010", "...1....", "1100.011", "1101.011", "....1...", "0110.000", "0110.100"]
-        lite = [(150, 150, 150), (162, 162, 162), (138, 138, 138)]
-        t = np.zeros((N, N, 3), np.uint8)
-        for r in range(N):
-            for c in range(N):
-                ch = m[r][c]
-                t[r, c] = (84, 84, 84) if ch == "." else lite[(int(ch) + r // 3 + c // 4) % 3]
-        return t
-    if mat == "log":
-        if face == "side":
-            t = np.zeros((N, N, 3), np.uint8)
-            cols = rng.choice(4, N, p=[0.35, 0.3, 0.2, 0.15])
-            for c in range(N):
-                t[:, c] = PAL["bark"][cols[c]]
-            for _ in range(4):
-                t[rng.integers(N), rng.integers(N)] = (72, 56, 34)
-            return t
-        t = np.zeros((N, N, 3), np.uint8)
-        for r in range(N):
-            for c in range(N):
-                d = max(abs(r - 3.5), abs(c - 3.5))
-                t[r, c] = (104, 82, 52) if d > 3 else (176, 140, 88) if d < 1 else (150, 116, 70) if d < 2 else (190, 154, 100)
-        return t
-    if mat == "planks":
-        base = [(176, 140, 88), (166, 130, 80), (186, 150, 96)]
-        t = np.zeros((N, N, 3), np.uint8)
-        for r in range(N):
-            for c in range(N):
-                t[r, c] = base[rng.integers(3)] if rng.random() < 0.35 else base[(r // 4)]
-        t[3] = t[7] = (120, 90, 52)
-        t[0:3, 2] = (132, 100, 60); t[4:7, 6] = (132, 100, 60)
-        return t
-    if mat == "leaves":
-        t = _noise(rng, PAL["leaves"])
-        for _ in range(5):
-            t[rng.integers(N), rng.integers(N)] = (30, 66, 22)
-        return t
-    if mat == "sand":
-        return _noise(rng, PAL["sand"])
-    if mat == "water":
-        t = _noise(rng, PAL["water"], (5, 3, 2, 0.6))
-        for r in (1, 5):
-            for c in range(N):
-                if (c + r) % 4 < 2:
-                    t[r, c] = (110, 160, 236)
-        return t
-    if mat == "glass":
-        t = np.full((N, N, 3), (182, 224, 238), np.uint8)
-        t[0, :] = t[-1, :] = t[:, 0] = t[:, -1] = (238, 248, 252)
-        for i in range(2, 5):
-            t[i, 6 - i] = (250, 254, 255)
-        t[5, 5] = t[4, 6] = (250, 254, 255)
-        return t
-    if mat == "brick":
-        t = np.zeros((N, N, 3), np.uint8)
-        reds = [(158, 72, 56), (146, 64, 50), (170, 82, 62)]
-        for r in range(N):
-            for c in range(N):
-                t[r, c] = reds[(r // 4 * 2 + (c + (r // 4) * 4) // 4) % 3]
-        t[3] = t[7] = (204, 194, 182)
-        t[0:3, 3] = (204, 194, 182); t[4:7, 7] = (204, 194, 182)
-        return t
-    if mat == "snow":
-        return _noise(rng, PAL["snow"], (5, 3, 2, 1))
-    if mat == "lava":
-        t = _noise(rng, PAL["lava"], (4, 3, 1.5, 1.5))
-        return t
-    if mat == "gold":
-        t = np.full((N, N, 3), (246, 204, 58), np.uint8)
-        t[0, :] = t[:, 0] = (255, 238, 130)
-        t[-1, :] = t[:, -1] = (206, 152, 28)
-        t[2, 2:4] = t[3, 2] = (255, 246, 170)
-        t[5, 4:6] = (226, 176, 40)
-        return t
-    raise KeyError(mat)
+    """plain colour with a slightly lighter rim, so neighbouring cubes of one colour still read as cubes"""
+    c = np.array(_rgb(MATS[mat][1]), float)
+    t = np.empty((N, N, 3)); t[:] = c
+    rim = np.clip(c + (255 - c) * 0.22, 0, 255)
+    t[0, :] = t[:, 0] = rim
+    t[-1, :] = t[:, -1] = c * 0.9
+    return t.astype(np.uint8)
 
 
 # ------------------------------------------------------------------ parts

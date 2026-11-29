@@ -5,7 +5,10 @@ with LEGO-manual-style step images and printable A4 sheets. Standalone app, depl
 
 - `server.py` — stdlib-only; serves `static/` (list + step viewer), `data/` (generated images, `index.json`),
   `GET api/plans`, `POST api/state` (favourites / built marks, stored in `state.json`)
-- `generator/cubes.py` — materials, procedural 8×8 pixel textures (own designs, generic materials),
+- Plans are **shape-first**: every model must be recognisable from its outline alone (mostly one-cube-deep
+  silhouettes facing the viewer, a few real 3D shapes). Cubes are drawn in plain colours (only a suggestion);
+  step texts talk about positions and counts, never about cube patterns.
+- `generator/cubes.py` — colours, plain-colour cube rendering,
   `validate_steps()` (no overlap; every group stands on the table during the build; finished model is one piece;
   each new cube can be put down from above), VTK rendering of textured cubes
 - `generator/plans.py` — ages, themes and all designs (original builds only)

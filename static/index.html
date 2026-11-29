@@ -42,13 +42,12 @@
   <p class="agedesc" id="agedesc"></p>
   <div class="chips th" id="themes"></div>
   <div class="tools">
-    <input id="q" placeholder="搜索：小树、城门、小黄鸭…">
+    <input id="q" placeholder="搜索：小树、城堡、长颈鹿…">
     <button class="btn" id="fFav">★ 收藏</button>
     <button class="btn" id="fTodo">还没搭过</button>
   </div>
   <div id="list"></div>
-  <details class="mats" id="matsBox"><summary>图纸里的方块图案（只是参考）</summary><div id="mats"></div>
-    <p>图纸以形状为主：方块都一样大，图案只是建议，用家里任何方块都可以，摆的位置对就行。</p></details>
+  <p class="agedesc" style="margin-top:20px">图纸以形状为主：方块都一样大，颜色只是建议，家里有什么方块就用什么，摆的位置对就行。</p>
   <div class="empty" id="empty" hidden></div>
 </div>
 <script>
@@ -62,7 +61,6 @@ async function load() {
   D = await r.json();
   if (age !== 'all' && !D.ages.some(a => a.id === age)) age = 'all';
   if (theme !== 'all' && !D.themes.some(t => t.id === theme)) theme = 'all';
-  document.getElementById('mats').innerHTML = (D.mats || []).map(m => `<span><img src="data/mat-${esc(m.id)}.png?v=${esc(D.version)}" alt="">${esc(m.name.replace(/方块$/, ''))}</span>`).join('');
   render();
 }
 const inAge = p => age === 'all' || p.age === age;

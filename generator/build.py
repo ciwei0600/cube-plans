@@ -7,7 +7,7 @@ import json, math, os, sys, time
 from PIL import Image, ImageDraw
 from cubes import E, MATS, full_name, ORDER, Scene, thumb as _thumb, validate_steps
 from render import font
-from plans import MODELS, AGES, THEMES, SIZE, CAM_SIDE
+from plans import MODELS, AGES, THEMES, SIZE, CAM_3D
 from sheet import make_pdf
 
 AGE_NAME = {a["id"]: a["name"] for a in AGES}
@@ -15,7 +15,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path
 ONLY = set(sys.argv[2:])
 W_, H_ = 1200, 900
 LIFT = 1.7 * E
-CAM = CAM_SIDE
+CAM = CAM_3D
 _TH = {}
 
 
@@ -47,14 +47,13 @@ def callout(img, cubes):
     g = group(cubes)
     d = ImageDraw.Draw(img)
     tw = 130 if len(g) <= 3 else 108
-    bw, bh = len(g) * (tw + 16) + 24, tw + 76
+    bw, bh = len(g) * (tw + 16) + 24, tw + 58
     x0, y0 = 30, 140
     d.rounded_rectangle([x0, y0, x0 + bw, y0 + bh], radius=18, fill="#ffffff", outline="#1f2a37", width=3)
     for i, (mat, n) in enumerate(g):
         cx = x0 + 18 + i * (tw + 16)
         img.paste(thumb(mat, tw), (cx, y0 + 8))
-        d.text((cx + 4, y0 + tw + 10), f"{n}×", font=font(28, True), fill="#1f2a37")
-        d.text((cx + 4 + d.textlength(f"{n}×", font=font(28, True)) + 4, y0 + tw + 18), MATS[mat], font=font(19), fill="#444")
+        d.text((cx + 8, y0 + tw + 8), f"{n}×", font=font(34, True), fill="#1f2a37")
 
 
 def badge(img, n, total):
@@ -96,16 +95,16 @@ def inventory_image(cubes):
     rows = math.ceil(len(g) / cols)
     tw, gap = 200, 24
     w = cols * (tw + gap) + gap + 40
-    h = 110 + rows * (tw + 96) + 20
+    h = 110 + rows * (tw + 70) + 20
     img = Image.new("RGB", (w, h), "#ffffff")
     d = ImageDraw.Draw(img)
-    d.text((40, 24), f"方块清单 · 共 {len(cubes)} 块", font=font(42, True), fill="#1f2a37")
+    d.text((40, 24), f"一共要 {len(cubes)} 块方块", font=font(42, True), fill="#1f2a37")
+    d.text((40 + d.textlength(f"一共要 {len(cubes)} 块方块", font=font(42, True)) + 16, 42), "（颜色只是建议）", font=font(24), fill="#6b7480")
     for i, (mat, n) in enumerate(g):
-        cx = 40 + (i % cols) * (tw + gap); cy = 100 + (i // cols) * (tw + 96)
-        d.rounded_rectangle([cx - 6, cy - 6, cx + tw + 6, cy + tw + 80], radius=16, fill="#f3f6fa")
+        cx = 40 + (i % cols) * (tw + gap); cy = 100 + (i // cols) * (tw + 70)
+        d.rounded_rectangle([cx - 6, cy - 6, cx + tw + 6, cy + tw + 56], radius=16, fill="#f3f6fa")
         img.paste(thumb(mat, tw), (cx, cy))
         d.text((cx + 6, cy + tw + 4), f"{n}×", font=font(36, True), fill="#1f2a37")
-        d.text((cx + 6 + d.textlength(f"{n}×", font=font(36, True)) + 8, cy + tw + 14), full_name(mat), font=font(22), fill="#333")
     return img
 
 
@@ -122,7 +121,7 @@ def build(m):
         fn = f"step{i:02d}.png"; save(img, os.path.join(od, fn))
         g = group(s["add"])
         sheet_steps.append({"raw": raw, "text": s["text"], "tiles": [(thumb(mat, 120), n) for mat, n in g]})
-        steps.append({"img": fn, "text": s["text"], "parts": [f"{n}× {full_name(mat)}" for mat, n in g]})
+        steps.append({"img": fn, "text": s["text"], "parts": [f"这一步放 {len(s['add'])} 块"]})
         placed += s["add"]
     done_img = final_image(cubes, cam)
     save(done_img, os.path.join(od, "done.png"))
@@ -130,7 +129,7 @@ def build(m):
     save(final_image(cubes, back), os.path.join(od, "done_back.png"))
     final_image(cubes, cam, 800, 600, zoom=0.84).convert("RGB").save(os.path.join(od, "cover.jpg"), quality=86)
     save(inventory_image(cubes), os.path.join(od, "parts.png"))
-    inv_tiles = [(thumb(mat, 120), n, "", MATS[mat]) for mat, n in group(cubes)]
+    inv_tiles = [(thumb(mat, 120), n, "", full_name(mat)) for mat, n in group(cubes)]
     pdfs = {str(n): make_pdf(od, m, AGE_NAME.get(m["age"], ""), len(cubes), inv_tiles, sheet_steps, done_img, n)
             for n in (4, 6, 8)}
     return {"id": m["id"], "name": m["name"], "age": m["age"], "level": m["level"], "minutes": m["minutes"],
@@ -152,7 +151,7 @@ def main():
             plans.append(old[m["id"]]); continue
         print("building", m["id"], flush=True)
         plans.append(build(m))
-    mats = [{"id": k, "name": full_name(k)} for k, v in MATS.items()]
+    mats = [{"id": k, "name": full_name(k)} for k in MATS]
     for k in MATS:
         thumb(k, 160).save(os.path.join(OUT, f"mat-{k}.png"))
     json.dump({"ages": AGES, "themes": THEMES, "mats": mats, "version": time.strftime("%Y%m%d%H%M%S"), "plans": plans},
