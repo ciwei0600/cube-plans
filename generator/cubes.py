@@ -24,6 +24,11 @@ MATS = {  # id -> zh name
 }
 ORDER = list(MATS)
 
+
+def full_name(mat):
+    n = MATS[mat]
+    return n if n.endswith("块") else n + "方块"
+
 # ------------------------------------------------------------------ textures
 PAL = {
     "grass": [(96, 160, 54), (110, 176, 62), (82, 142, 46), (122, 186, 72)],
@@ -159,7 +164,7 @@ class Cube:
         self.x, self.y, self.z, self.mat = x, y, z, mat
 
     def key(self): return ("cube", self.mat)
-    def name(self): return MATS[self.mat] + "方块"
+    def name(self): return full_name(self.mat)
     def pos(self): return (self.x, self.y, self.z)
 
 

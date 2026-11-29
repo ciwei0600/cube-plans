@@ -5,7 +5,7 @@ Usage: python3 build.py [out_dir] [plan_id ...]     (default out_dir: ../data)
 """
 import json, math, os, sys, time
 from PIL import Image, ImageDraw
-from cubes import E, MATS, ORDER, Scene, thumb as _thumb, validate_steps
+from cubes import E, MATS, full_name, ORDER, Scene, thumb as _thumb, validate_steps
 from render import font
 from plans import MODELS, AGES, THEMES, SIZE, CAM_SIDE
 from sheet import make_pdf
@@ -105,7 +105,7 @@ def inventory_image(cubes):
         d.rounded_rectangle([cx - 6, cy - 6, cx + tw + 6, cy + tw + 80], radius=16, fill="#f3f6fa")
         img.paste(thumb(mat, tw), (cx, cy))
         d.text((cx + 6, cy + tw + 4), f"{n}×", font=font(36, True), fill="#1f2a37")
-        d.text((cx + 6 + d.textlength(f"{n}×", font=font(36, True)) + 8, cy + tw + 14), MATS[mat] + "方块", font=font(22), fill="#333")
+        d.text((cx + 6 + d.textlength(f"{n}×", font=font(36, True)) + 8, cy + tw + 14), full_name(mat), font=font(22), fill="#333")
     return img
 
 
@@ -122,7 +122,7 @@ def build(m):
         fn = f"step{i:02d}.png"; save(img, os.path.join(od, fn))
         g = group(s["add"])
         sheet_steps.append({"raw": raw, "text": s["text"], "tiles": [(thumb(mat, 120), n) for mat, n in g]})
-        steps.append({"img": fn, "text": s["text"], "parts": [f"{n}× {MATS[mat]}方块" for mat, n in g]})
+        steps.append({"img": fn, "text": s["text"], "parts": [f"{n}× {full_name(mat)}" for mat, n in g]})
         placed += s["add"]
     done_img = final_image(cubes, cam)
     save(done_img, os.path.join(od, "done.png"))
@@ -136,7 +136,7 @@ def build(m):
     return {"id": m["id"], "name": m["name"], "age": m["age"], "level": m["level"], "minutes": m["minutes"],
             "desc": m["desc"], "tip": m["tip"], "size": SIZE, "pieces": len(cubes), "cover": "cover.jpg",
             "inventory_img": "parts.png", "pdfs": pdfs, "theme": m["theme"], "done": ["done.png", "done_back.png"],
-            "parts": [{"name": MATS[mat] + "方块", "qty": n} for mat, n in group(cubes)], "steps": steps,
+            "parts": [{"name": full_name(mat), "qty": n} for mat, n in group(cubes)], "steps": steps,
             "updated": time.strftime("%Y-%m-%d")}
 
 
@@ -152,7 +152,7 @@ def main():
             plans.append(old[m["id"]]); continue
         print("building", m["id"], flush=True)
         plans.append(build(m))
-    mats = [{"id": k, "name": v + "方块"} for k, v in MATS.items()]
+    mats = [{"id": k, "name": full_name(k)} for k, v in MATS.items()]
     for k in MATS:
         thumb(k, 160).save(os.path.join(OUT, f"mat-{k}.png"))
     json.dump({"ages": AGES, "themes": THEMES, "mats": mats, "version": time.strftime("%Y%m%d%H%M%S"), "plans": plans},

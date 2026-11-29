@@ -100,7 +100,7 @@ async function load() {
     <p style="font-size:13px">方块规格：${esc(P.size)}。每家的套装方块种类不一样，图里的方块只是参考：没有玻璃就用雪块，没有金块就用沙子，颜色接近就行。</p>
     <div class="bomhd" style="margin-top:12px"><h3>方块清单</h3></div>
     <div class="bomwrap"><table class="bom"><thead><tr><th>方块</th><th>数量</th></tr></thead><tbody>
-    ${P.parts.map(x => { const m = (D.mats || []).find(k => k.name === x.name); return `<tr><td>${m ? `<img class="mt" src="data/mat-${esc(m.id)}.png?v=${esc(V)}" alt="">` : ''}${esc(x.name)}</td>`<td class="qty">${x.qty}</td></tr>`; }).join('')}
+    ${P.parts.map(x => { const m = (D.mats || []).find(k => k.name === x.name); return `<tr><td>${m ? `<img class="mt" src="data/mat-${esc(m.id)}.png?v=${esc(V)}" alt="">` : ''}${esc(x.name)}</td><td class="qty">${x.qty}</td></tr>`; }).join('')}
     </tbody></table></div>
     <div class="row acts2" style="margin-top:12px"><button class="btn" id="doneBtn"></button></div>
     <div class="bomhd" style="margin-top:16px"><h3>打印 A4 图纸</h3></div>

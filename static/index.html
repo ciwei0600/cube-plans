@@ -62,7 +62,7 @@ async function load() {
   D = await r.json();
   if (age !== 'all' && !D.ages.some(a => a.id === age)) age = 'all';
   if (theme !== 'all' && !D.themes.some(t => t.id === theme)) theme = 'all';
-  document.getElementById('mats').innerHTML = (D.mats || []).map(m => `<span><img src="data/mat-${esc(m.id)}.png?v=${esc(D.version)}" alt="">${esc(m.name.replace('方块', ''))}</span>`).join('');
+  document.getElementById('mats').innerHTML = (D.mats || []).map(m => `<span><img src="data/mat-${esc(m.id)}.png?v=${esc(D.version)}" alt="">${esc(m.name.replace(/方块$/, ''))}</span>`).join('');
   render();
 }
 const inAge = p => age === 'all' || p.age === age;

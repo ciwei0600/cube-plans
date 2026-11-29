@@ -215,7 +215,7 @@ MODELS = [
              st("第二层四块雪块（白色）。", C(0, 0, 1, "snow"), C(1, 0, 1, "snow"), C(0, 1, 1, "snow"), C(1, 1, 1, "snow")),
              st("第三层四块红砖。", C(0, 0, 2, "brick"), C(1, 0, 2, "brick"), C(0, 1, 2, "brick"), C(1, 1, 2, "brick")),
              st("第四层：金块和玻璃交叉着放，这是灯。", C(0, 0, 3, "gold"), C(1, 0, 3, "glass"), C(0, 1, 3, "glass"), C(1, 1, 3, "gold")),
-             st("塔顶放一块红砖，灯塔做好啦！", C(0, 0, 4, "brick")),
+             st("塔顶放四块红砖，灯塔做好啦！", C(0, 0, 4, "brick"), C(1, 0, 4, "brick"), C(0, 1, 4, "brick"), C(1, 1, 4, "brick")),
          ]),
 
     dict(id="c-pavilion", theme="house", name="木头凉亭", age="4-6", level=3, minutes=15,
