@@ -85,7 +85,7 @@ async function load() {
   document.title = P.name + ' · 磁力方块图纸';
   document.getElementById('title').textContent = P.name;
   const src = f => `data/${encodeURIComponent(P.id)}/${encodeURIComponent(f)}?v=${encodeURIComponent(V)}`;
-  pages = [{ img: src(P.inventory_img), text: '先把这些方块找出来', sub: `一共 ${P.pieces} 块。没有某种方块，就用颜色差不多的代替。`, inv: true }]
+  pages = [{ img: src(P.inventory_img), text: '先把这些方块找出来', sub: `一共 ${P.pieces} 块。方块都一样大，形状搭对就行；图里的图案只是参考，用什么图案都可以。`, inv: true }]
     .concat(P.steps.map((s, i) => ({ img: src(s.img), text: s.text, sub: s.parts.join('　') })))
     .concat([{ img: src(P.done[0]), text: '完成啦！真棒！', sub: '点图片看看背面' , done: true }]);
   const AGE = D.ages.find(a => a.id === P.age) || {}, ageName = AGE.name || P.age;
@@ -97,7 +97,7 @@ async function load() {
       <span>约 ${P.minutes} 分钟</span><span>难度 ${'★'.repeat(P.level)}${'☆'.repeat(3 - P.level)}</span></div>
     <p>${esc(P.desc)}</p>
     <div class="tip">家长提示：${esc(P.tip)}</div>
-    <p style="font-size:13px">方块规格：${esc(P.size)}。每家的套装方块种类不一样，图里的方块只是参考：没有玻璃就用雪块，没有金块就用沙子，颜色接近就行。</p>
+    <p style="font-size:13px">方块规格：${esc(P.size)}。以形状为主：图里的图案只是建议，家里有什么方块就用什么，摆的位置对就行。</p>
     <div class="bomhd" style="margin-top:12px"><h3>方块清单</h3></div>
     <div class="bomwrap"><table class="bom"><thead><tr><th>方块</th><th>数量</th></tr></thead><tbody>
     ${P.parts.map(x => { const m = (D.mats || []).find(k => k.name === x.name); return `<tr><td>${m ? `<img class="mt" src="data/mat-${esc(m.id)}.png?v=${esc(V)}" alt="">` : ''}${esc(x.name)}</td><td class="qty">${x.qty}</td></tr>`; }).join('')}
