@@ -90,13 +90,10 @@ function render() {
   document.querySelectorAll('#ages .btn').forEach(b => b.onclick = () => { age = b.dataset.a; localStorage.setItem('cube.age', age); render(); });
   const a = D.ages.find(x => x.id === age);
   document.getElementById('agedesc').textContent = a ? `${a.name}：${a.desc}` : `共 ${D.plans.length} 份图纸`;
-  const B = D.bundles || {};
-  document.getElementById('dl').innerHTML = D.ages.filter(x => (age === 'all' || x.id === age) && B[x.id]).map(x => {
-    const b = B[x.id], rec = String(x.per_page);
-    return `<div class="r"><b>📥 下载 ${esc(x.name)}全部图纸</b>${['4', '6', '8'].filter(k => b[k]).map(k =>
-      `<a class="btn ${k === rec ? 'primary' : ''}" href="data/${esc(b[k].file)}?v=${esc(D.version)}" download="${esc(`磁力方块图纸-${x.name.replace(/\s/g, '')}-一页${k}张.pdf`)}">一页 ${k} 张<small>${b[k].pages} 页${k === rec ? ' · 推荐' : ''}</small></a>`).join('')}
-      <span>${b[rec] ? b[rec].plans : ''} 份图纸合成一个 PDF，第一页是目录。打印选 A4、实际大小。</span></div>`;
-  }).join('');
+  const B = D.bundle;
+  document.getElementById('dl').innerHTML = B ? `<div class="r"><b>📥 全部图纸合集</b>
+    <a class="btn primary" href="data/${esc(B.file)}?v=${esc(D.version)}" download="磁力方块图纸-全部合集.pdf">下载 PDF<small>${B.plans} 份 · ${B.pages} 页 · ${B.mb} MB</small></a>
+    <span>所有图纸在一个 PDF 里，第一页是目录。打印选 A4、实际大小。</span></div>` : '';
 
   const cntT = id => D.plans.filter(p => inAge(p) && (id === 'all' || p.theme === id)).length;
   document.getElementById('themes').innerHTML = [{ id: 'all', name: '全部主题', icon: '' }, ...D.themes].map(t =>

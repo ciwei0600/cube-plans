@@ -14,7 +14,7 @@ with LEGO-manual-style step images and printable A4 sheets. Standalone app, depl
 - `generator/plans.py` — ages, themes and all designs (original builds only)
 - `generator/build.py` — step images, inventory, done views, cover, A4 PDFs (4 / 6 / 8 per page), `index.json`
 - `generator/render.py`, `generator/sheet.py` — copied from lego-plans (scene/fonts, A4 sheet layout)
-- `generator/bundle.py` — per-age bundles `data/bundle-<age>-<4|6|8>.pdf` (contents page + every plan), `bundles` in index.json;
+- `generator/bundle.py` — one PDF with every plan `data/all-plans.pdf` (contents + all ages, recommended layout each), `bundle` in index.json;
   download bar on the list page
 - `./build.sh [id ...]` — re-draw plans into `data/` (no restart needed). Needs python3-vtk, Pillow, numpy, fonts-noto-cjk.
 

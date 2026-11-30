@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Per-age PDF bundles for printing everything at once: data/bundle-<age>-<per>.pdf (per = 4 / 6 / 8 cells per page).
-A contents page (thumbnail, name, page number, grouped by theme) followed by every plan's own A4 PDF,
-each plan starting on a new page. Writes "bundles" into index.json. Run after build.py (build.py calls it).
+One PDF with every plan, for printing everything at once: data/all-plans.pdf.
+Contents page(s) (thumbnail, name, age · theme, page number) followed by every plan's own A4 PDF, ordered by
+age then theme, each age in its recommended cells-per-page layout, each plan starting on a new page.
+Writes "bundle" into index.json. Run after build.py (build.py calls it).
 Usage: python3 bundle.py [data_dir]
 """
 import io, json, os, sys
@@ -44,40 +45,43 @@ def contents_pages(title, sub, entries):
 def main():
     idx_path = os.path.join(DATA, "index.json")
     idx = json.load(open(idx_path, encoding="utf-8"))
-    tname = {t["id"]: f"{t['name']}" for t in idx["themes"]}
+    tname = {t["id"]: t["name"] for t in idx["themes"]}
     order = {t["id"]: i for i, t in enumerate(idx["themes"])}
-    bundles = {}
+    groups = []                                         # (age, recommended cells per page, plans)
     for age in idx["ages"]:
         plans = sorted([p for p in idx["plans"] if p["age"] == age["id"]], key=lambda p: order.get(p["theme"], 99))
-        if not plans:
-            continue
-        bundles[age["id"]] = {}
-        for per in ("4", "6", "8"):
-            n_contents = -(-len(plans) // (COLS * ROWS))
-            entries, page = [], n_contents + 1
-            for p in plans:
-                entries.append((tname.get(p["theme"], ""), p, page))
-                page += p["pdfs"][per]["pages"]
-            total = page - 1
-            sub = f"{len(plans)} 份图纸 · 共 {total} 页 · 一页 {per} 张 · 打印选 A4、实际大小（100%）"
-            w = PdfWriter()
-            buf = io.BytesIO()
-            cps = contents_pages(f"磁力方块图纸合集 · {age['name']}", sub, entries)
-            cps[0].save(buf, format="PDF", save_all=True, append_images=cps[1:], resolution=DPI)
-            buf.seek(0)
-            for pg in PdfReader(buf).pages:
+        if plans:
+            groups.append((age, str(age["per_page"]), plans))
+    allp = [p for _, _, ps in groups for p in ps]
+    page = -(-len(allp) // (COLS * ROWS)) + 1
+    entries = []
+    for age, per, plans in groups:
+        for p in plans:
+            entries.append((f"{age['name']} · {tname.get(p['theme'], '')}", p, page))
+            page += p["pdfs"][per]["pages"]
+    total = page - 1
+    sub = f"{len(allp)} 份图纸 · 共 {total} 页 · " + "、".join(f"{a['name']}一页 {per} 张" for a, per, _ in groups) + " · 打印选 A4、实际大小（100%）"
+    w, buf = PdfWriter(), io.BytesIO()
+    cps = contents_pages("磁力方块图纸 · 全部图纸合集", sub, entries)
+    cps[0].save(buf, format="PDF", save_all=True, append_images=cps[1:], resolution=DPI)
+    buf.seek(0)
+    for pg in PdfReader(buf).pages:
+        w.add_page(pg)
+    for age, per, plans in groups:
+        for p in plans:
+            for pg in PdfReader(os.path.join(DATA, p["id"], p["pdfs"][per]["file"])).pages:
                 w.add_page(pg)
-            for p in plans:
-                for pg in PdfReader(os.path.join(DATA, p["id"], p["pdfs"][per]["file"])).pages:
-                    w.add_page(pg)
-            fn = f"bundle-{age['id']}-{per}.pdf"
-            with open(os.path.join(DATA, fn), "wb") as f:
-                w.write(f)
-            bundles[age["id"]][per] = {"file": fn, "pages": total, "plans": len(plans),
-                                       "mb": round(os.path.getsize(os.path.join(DATA, fn)) / 1e6, 1)}
-            print(f"{fn}: {len(plans)} plans, {total} pages", flush=True)
+    fn = "all-plans.pdf"
+    with open(os.path.join(DATA, fn), "wb") as f:
+        w.write(f)
+    for old in os.listdir(DATA):                        # earlier per-age bundles
+        if old.startswith("bundle-") and old.endswith(".pdf"):
+            os.remove(os.path.join(DATA, old))
+    print(f"{fn}: {len(allp)} plans, {total} pages", flush=True)
     idx = json.load(open(idx_path, encoding="utf-8"))          # re-read: keep anything written meanwhile
-    idx["bundles"] = bundles
+    idx.pop("bundles", None)
+    idx["bundle"] = {"file": fn, "pages": total, "plans": len(allp),
+                     "mb": round(os.path.getsize(os.path.join(DATA, fn)) / 1e6, 1)}
     json.dump(idx, open(idx_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
