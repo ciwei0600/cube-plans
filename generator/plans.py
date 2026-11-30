@@ -10,17 +10,18 @@ validate_steps() checks overlap / every group stands on the table / one piece at
 from cubes import C, row
 
 AGES = [
-    {"id": "3-4", "name": "3–4 岁", "desc": "6–14 块，一步 1–3 块", "per_page": 6},
-    {"id": "4-6", "name": "4–6 岁", "desc": "12–25 块，一步 2–5 块", "per_page": 8},
+    {"id": "3-4", "name": "3–4 岁", "desc": "6–14 块，一步 1–4 块", "per_page": 6},
+    {"id": "4-6", "name": "4–6 岁", "desc": "11–26 块，一步 1–5 块", "per_page": 8},
     {"id": "6+", "name": "6 岁以上", "desc": "大作品，几十块", "per_page": 8},
 ]
 
 THEMES = [
-    {"id": "nature", "name": "自然", "icon": "🌳", "desc": "小树、小花、蘑菇、雪人"},
-    {"id": "house", "name": "房子建筑", "icon": "🏠", "desc": "房子、拱桥、金字塔、城堡"},
-    {"id": "animals", "name": "动物", "icon": "🐾", "desc": "小狗、小鸭、小鱼、长颈鹿、大象、恐龙"},
-    {"id": "vehicles", "name": "交通工具", "icon": "🚗", "desc": "汽车、火箭、火车、飞机、帆船"},
-    {"id": "fun", "name": "生活趣味", "icon": "❤️", "desc": "桌子、椅子、爱心、机器人"},
+    {"id": "nature", "name": "自然", "icon": "🌳", "desc": "小树、小花、蘑菇、雪人、仙人掌、火山"},
+    {"id": "house", "name": "房子建筑", "icon": "🏠", "desc": "房子、拱桥、城堡、帐篷、宝塔"},
+    {"id": "animals", "name": "动物", "icon": "🐾", "desc": "小狗、小猫、小兔、长颈鹿、大象、螃蟹"},
+    {"id": "vehicles", "name": "交通工具", "icon": "🚗", "desc": "汽车、火箭、火车、飞机、直升机、公交车"},
+    {"id": "fun", "name": "生活趣味", "icon": "❤️", "desc": "桌子、椅子、爱心、机器人、摩天轮、奖杯"},
+    {"id": "numbers", "name": "数字", "icon": "🔢", "desc": "0 到 9，边搭边认数字"},
 ]
 
 SIZE = "磁力方块（六个面都有磁铁，任意两面都能吸在一起）"
@@ -61,7 +62,7 @@ MODELS = [
          steps=[
              st("三块方块叠起来，做花茎。", C(2, 0, 0, "green"), C(2, 0, 1, "green"), C(2, 0, 2, "green")),
              st("花茎左右各吸一块，做叶子。", C(1, 0, 1, "dgreen"), C(3, 0, 1, "dgreen")),
-             st("花茎上面放两块，中间那块是花心。", C(2, 0, 3, "pink"), C(2, 0, 4, "yellow")),
+             st("花茎上面先放一块花瓣，再往上放一块花心。", C(2, 0, 3, "pink"), C(2, 0, 4, "yellow")),
              st("花心左右各吸一块花瓣。", C(1, 0, 4, "pink"), C(3, 0, 4, "pink")),
              st("花心上面再放一块花瓣，小花开啦！", C(2, 0, 5, "pink")),
          ]),
@@ -139,7 +140,8 @@ MODELS = [
          steps=[
              st("左边两块、右边两块，中间留一格做门。", row("yellow", 0, 0, 0, 2), row("yellow", 3, 0, 0, 2)),
              st("上面放一排五块，门上面那块吸在两边。", row("yellow", 0, 0, 1, 5)),
-             st("屋顶第一排：上面放五块，两头再各多吸一块。", row("red", 0, 0, 2, 5), C(-1, 0, 2, "red"), C(5, 0, 2, "red")),
+             st("屋顶第一排：上面放一排五块。", row("red", 0, 0, 2, 5)),
+             st("屋顶两头各多吸一块，屋檐伸出来了。", C(-1, 0, 2, "red"), C(5, 0, 2, "red")),
              st("屋顶第二排：五块。", row("red", 0, 0, 3, 5)),
              st("屋顶第三排：三块。", row("red", 1, 0, 4, 3)),
              st("屋顶尖上放一块，大房子做好啦！", C(2, 0, 5, "red")),
@@ -159,7 +161,7 @@ MODELS = [
 
     # ================================================================ 动物
     flat(id="c-puppy", theme="animals", name="小狗", age="3-4", level=2, minutes=6,
-         desc="侧面的小狗：四条腿站着，头抬起来朝左边，耳朵竖着，尾巴往后翘。",
+         desc="侧面的小狗：前腿和后腿站着，头抬起来朝左边，耳朵竖着，尾巴往后翘。",
          tip="狗头朝左。嘴巴吸在头的左边，尾巴吸在身体右边，都悬在半空。",
          steps=[
              st("两块隔开两格放，做前腿和后腿。", C(0, 0, 0, "brown"), C(3, 0, 0, "brown")),
@@ -223,7 +225,7 @@ MODELS = [
 
     # ================================================================ 交通工具
     flat(id="c-car", theme="vehicles", name="小汽车", age="3-4", level=1, minutes=5,
-         desc="侧面的小汽车：下面两个轮子，长长的车身，上面是车顶。",
+         desc="侧面的小汽车：下面两个轮子，长长的车身，上面是两块车窗。",
          tip="两个轮子之间空两格，车身靠磁铁吸住。",
          steps=[
              st("两块隔开两格放，做轮子。", C(0, 0, 0, "dgray"), C(3, 0, 0, "dgray")),
@@ -318,6 +320,9 @@ MODELS = [
              st("中间放一块做头，头上放一块做天线。你好，我是机器人！", C(2, 0, 4, "gray"), C(2, 0, 5, "red")),
          ]),
 ]
+
+from plans2 import MODELS as _MORE  # noqa: E402  (20 more plans for 3–4 and 20 for 4–6)
+MODELS += _MORE
 
 ids = [m["id"] for m in MODELS]
 assert len(ids) == len(set(ids)), "duplicate plan id"
