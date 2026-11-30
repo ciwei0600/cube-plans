@@ -11,6 +11,12 @@
 .chips .btn small{opacity:.7;margin-left:4px;font-size:12px}
 .chips.th .btn{padding:7px 13px;font-size:14px}
 .chips .btn.empty0{opacity:.55}
+.dl{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+.dl .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.dl .r b{font-size:15px;margin-right:4px}
+.dl .r .btn{text-decoration:none;font-size:14px;padding:7px 12px}
+.dl .r .btn small{opacity:.75;font-size:12px;margin-left:3px}
+.dl .r span{color:var(--muted);font-size:12px}
 .agedesc{color:var(--muted);font-size:14px;margin:0 0 10px;min-height:20px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 14px}
 .tools input{flex:1;min-width:180px;font-size:16px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px}
@@ -40,6 +46,7 @@
 <div class="wrap">
   <div class="chips" id="ages"></div>
   <p class="agedesc" id="agedesc"></p>
+  <div class="dl" id="dl"></div>
   <div class="chips th" id="themes"></div>
   <div class="tools">
     <input id="q" placeholder="搜索：小树、城堡、长颈鹿…">
@@ -83,6 +90,13 @@ function render() {
   document.querySelectorAll('#ages .btn').forEach(b => b.onclick = () => { age = b.dataset.a; localStorage.setItem('cube.age', age); render(); });
   const a = D.ages.find(x => x.id === age);
   document.getElementById('agedesc').textContent = a ? `${a.name}：${a.desc}` : `共 ${D.plans.length} 份图纸`;
+  const B = D.bundles || {};
+  document.getElementById('dl').innerHTML = D.ages.filter(x => (age === 'all' || x.id === age) && B[x.id]).map(x => {
+    const b = B[x.id], rec = String(x.per_page);
+    return `<div class="r"><b>📥 下载 ${esc(x.name)}全部图纸</b>${['4', '6', '8'].filter(k => b[k]).map(k =>
+      `<a class="btn ${k === rec ? 'primary' : ''}" href="data/${esc(b[k].file)}?v=${esc(D.version)}" download="${esc(`磁力方块图纸-${x.name.replace(/\s/g, '')}-一页${k}张.pdf`)}">一页 ${k} 张<small>${b[k].pages} 页${k === rec ? ' · 推荐' : ''}</small></a>`).join('')}
+      <span>${b[rec] ? b[rec].plans : ''} 份图纸合成一个 PDF，第一页是目录。打印选 A4、实际大小。</span></div>`;
+  }).join('');
 
   const cntT = id => D.plans.filter(p => inAge(p) && (id === 'all' || p.theme === id)).length;
   document.getElementById('themes').innerHTML = [{ id: 'all', name: '全部主题', icon: '' }, ...D.themes].map(t =>
