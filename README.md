@@ -1,28 +1,29 @@
 # 磁力方块图纸 (cube-plans)
 
-Building instructions for magnetic pixel cubes (about 3 cm, magnets on all six faces), sorted by age group and theme,
-with LEGO-manual-style step images and printable A4 sheets. Standalone app, deployed like lego-plans.
+按年龄和主题浏览磁力方块成品。打开图纸先看正面，点图片或正背面按钮切换视角，也可以用方向键。收藏和搭过记录由用户手动标记。
 
-- `server.py` — stdlib-only; serves `static/` (list + step viewer), `data/` (generated images, `index.json`),
-  `GET api/plans`, `POST api/state` (favourites / built marks, stored in `state.json`)
-- Plans are **shape-first**: every model must be recognisable from its outline alone (mostly one-cube-deep
-  silhouettes facing the viewer, a few real 3D shapes). Cubes are drawn in plain colours (only a suggestion);
-  step texts talk about positions and counts, never about cube patterns.
-- `generator/cubes.py` — colours, plain-colour cube rendering,
-  `validate_steps()` (no overlap; every group stands on the table during the build; finished model is one piece;
-  each new cube can be put down from above), VTK rendering of textured cubes
-- `generator/plans.py` — ages, themes and all designs (original builds only)
-- `generator/build.py` — step images, inventory, done views, cover, A4 PDFs (4 / 6 / 8 per page), `index.json`
-- `generator/render.py`, `generator/sheet.py` — copied from lego-plans (scene/fonts, A4 sheet layout)
-- `generator/bundle.py` — one PDF with every plan `data/all-plans.pdf` (contents + all ages, recommended layout each), `bundle` in index.json;
-  download bar on the list page
-- `./build.sh [id ...]` — re-draw plans into `data/` (no restart needed). Needs python3-vtk, Pillow, numpy, fonts-noto-cjk.
+每款图纸占一张 A4，正面和背面在同一页。首页可下载全部作品的 PDF 图册，点击目录缩略图可跳到对应作品。
 
-## Deployment (VPS)
+## 生成和运行
 
-- systemd user service `cube-plans` → 127.0.0.1:8120 (`~/.config/systemd/user/cube-plans.service`)
-  `systemctl --user restart cube-plans` after changing `server.py`
-- nginx: `location /cubes/` in `/etc/nginx/snippets/pm-site.inc` (auth_request = site login);
-  local no-password test route `http://127.0.0.1:8090/cubes/` (sites-available/pm)
-- Public URL: `https://<IP>:8443/cubes/`; button 「磁力方块图纸」 on the site home page
-- Frontend paths must stay relative (`api/...`, `data/...`) because of the sub-path.
+需要 Python 3.10 以上、NumPy、VTK、Pillow 和 pypdf。Linux 安装 fonts-noto-cjk，无桌面环境可使用 OSMesa。macOS 使用系统黑体。
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install numpy vtk 'Pillow>=9.1' 'pypdf>=5'
+./build.sh
+python3 tests/check_catalogue.py
+python3 server.py
+```
+
+- 本地入口为 http://127.0.0.1:8120/ 。服务本身只依赖 Python 标准库。
+- `./build.sh c-tree c-dino` 可在已有成品图册上更新指定模型，并重建合集。
+- 从旧版升级时用 `CUBE_OUTPUT=data.new ./build.sh` 生成到空目录，再执行 `python3 tests/check_catalogue.py data.new`。校验后将旧目录移出服务路径，切换到新版数据，保留独立的 `state.json`。
+- `generator/plans.py` 和 `plans2.py` 定义模型。构型分组用于几何校验，网页、索引和 PDF 只输出成品。
+- `generator/build.py` 生成封面和正背面视图，`sheet.py` 排版单页，`bundle.py` 生成带目录链接的 `data/all-plans.pdf`。
+- `GET api/plans` 读取图册与标记。`POST api/state` 保存收藏或搭过状态。
+
+## 部署
+
+通过 GitHub 拉取代码并在服务器上生成图册。用户级 systemd 服务 `cube-plans` 监听回环端口 8120。Nginx 将项目网站下的 `/cubes/` 转发至服务，并通过项目网站登录鉴权。所有前端链接使用相对路径。

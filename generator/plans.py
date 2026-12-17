@@ -10,9 +10,9 @@ validate_steps() checks overlap / every group stands on the table / one piece at
 from cubes import C, row
 
 AGES = [
-    {"id": "3-4", "name": "3–4 岁", "desc": "6–14 块，一步 1–4 块", "per_page": 6},
-    {"id": "4-6", "name": "4–6 岁", "desc": "11–26 块，一步 1–5 块", "per_page": 8},
-    {"id": "6+", "name": "6 岁以上", "desc": "大作品，几十块", "per_page": 8},
+    {"id": "3-4", "name": "3–4 岁", "desc": "7–14 块"},
+    {"id": "4-6", "name": "4–6 岁", "desc": "11–26 块"},
+    {"id": "6+", "name": "6 岁以上", "desc": "大作品，几十块"},
 ]
 
 THEMES = [

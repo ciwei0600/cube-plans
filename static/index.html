@@ -30,12 +30,6 @@
 .stars{color:#f0a020;letter-spacing:1px}
 .done{position:absolute;top:10px;right:10px;background:var(--ok);color:#fff;font-size:12px;border-radius:20px;padding:3px 10px}
 .fav{position:absolute;top:6px;left:8px;font-size:24px;color:#f0a020;text-shadow:0 1px 2px #fff}
-.mats{margin:22px 0 8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px}
-.mats summary{cursor:pointer;font-weight:600}
-#mats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-#mats span{display:flex;flex-direction:column;align-items:center;font-size:12px;width:64px}
-#mats img{width:56px;height:56px}
-.mats p{font-size:13px;color:var(--muted);margin:8px 0 2px}
 </style>
 </head>
 <body>
@@ -54,7 +48,7 @@
     <button class="btn" id="fTodo">还没搭过</button>
   </div>
   <div id="list"></div>
-  <p class="agedesc" style="margin-top:20px">图纸以形状为主：方块都一样大，颜色只是建议，家里有什么方块就用什么，摆的位置对就行。</p>
+  <p class="agedesc" style="margin-top:20px">颜色仅供参考，可以用家里现有的方块。</p>
   <div class="empty" id="empty" hidden></div>
 </div>
 <script>
@@ -79,7 +73,7 @@ function card(p) {
     ${done[p.id] ? '<span class="done">搭过了</span>' : ''}${fav[p.id] ? '<span class="fav">★</span>' : ''}
     <div class="b"><h2>${esc(p.name)}</h2>
       <p>${esc(p.desc)}</p>
-      <div class="meta">${age === 'all' ? `<span>${esc(ageName)}</span>` : ''}<span>${p.pieces} 块</span><span>${p.steps.length} 步</span>
+      <div class="meta">${age === 'all' ? `<span>${esc(ageName)}</span>` : ''}<span>${p.pieces} 块</span>
         <span>约 ${p.minutes} 分钟</span><span class="stars">${'★'.repeat(p.level)}${'☆'.repeat(3 - p.level)}</span></div>
     </div></a>`;
 }
@@ -93,7 +87,7 @@ function render() {
   const B = D.bundle;
   document.getElementById('dl').innerHTML = B ? `<div class="r"><b>📥 全部图纸合集</b>
     <a class="btn primary" href="data/${esc(B.file)}?v=${esc(D.version)}" download="磁力方块图纸-全部合集.pdf">下载 PDF<small>${B.plans} 份 · ${B.pages} 页 · ${B.mb} MB</small></a>
-    <span>所有图纸在一个 PDF 里，第一页是目录。打印选 A4、实际大小。</span></div>` : '';
+    <span>每款一页 A4，含成品正面和背面。点击目录图片可跳转。</span></div>` : '';
 
   const cntT = id => D.plans.filter(p => inAge(p) && (id === 'all' || p.theme === id)).length;
   document.getElementById('themes').innerHTML = [{ id: 'all', name: '全部主题', icon: '' }, ...D.themes].map(t =>

@@ -8,10 +8,11 @@ Grid: x, y, z in cube units. Every cube has one colour
 Validation: no overlap, z >= 0, every group of cubes stands on the table during the build,
 the finished model is one piece, and a new cube can be put down from above (nothing already sits above it).
 """
+from itertools import product
+
 import numpy as np
 import vtk
-from PIL import Image
-from render import Scene as _Scene, CAM
+from render import Scene as _Scene
 
 E = 30.0          # cube edge (mm)
 GAP = 0.7         # visual gap between neighbours
@@ -176,8 +177,8 @@ vtk.vtkMapper.SetResolveCoincidentTopologyToPolygonOffset()
 
 
 class Scene(_Scene):
-    def cube(self, c, offset=(0, 0, 0), new=False):
-        pd, ol, (lo, hi) = cube_polys(c, offset)
+    def cube(self, c):
+        pd, ol, (lo, hi) = cube_polys(c)
         m = vtk.vtkPolyDataMapper(); m.SetInputData(pd)
         m.SetScalarModeToUsePointData(); m.SetColorModeToDirectScalars()
         a = vtk.vtkActor(); a.SetMapper(m); pr = a.GetProperty()
@@ -186,12 +187,8 @@ class Scene(_Scene):
         self.ren.AddActor(a)
         lm = vtk.vtkPolyDataMapper(); lm.SetInputData(ol)
         la = vtk.vtkActor(); la.SetMapper(lm)
-        la.GetProperty().SetColor(*((0.95, 0.42, 0.05) if new else (0.16, 0.18, 0.2)))
-        la.GetProperty().SetLineWidth(4.0 if new else 2.0); la.GetProperty().LightingOff()
+        la.GetProperty().SetColor(0.16, 0.18, 0.2)
+        la.GetProperty().SetLineWidth(2.0)
+        la.GetProperty().LightingOff()
         self.ren.AddActor(la)
-        self.pts += [np.array(lo), np.array(hi)]
-
-
-def thumb(mat, size=150, cam=CAM):
-    s = Scene(size * 2, size * 2, bg=False); s.cube(Cube(0, 0, 0, mat))
-    return s.shot(cam, zoom=0.78).resize((size, size), Image.LANCZOS)
+        self.pts.extend(product(*zip(lo, hi)))

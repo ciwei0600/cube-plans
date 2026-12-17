@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""磁力方块图纸 —— magnetic pixel-cube building instructions by age group (stdlib only, no dependencies).
+"""磁力方块图纸 —— magnetic pixel-cube finished models by age group (stdlib only, no dependencies).
 
 Serves:
-  static/            pages (index.html list, plan.html step viewer)
-  data/              generated instruction images + index.json (generator/build.py)
+  static/            pages (index.html list, plan.html front and back views)
+  data/              generated finished views and PDFs + index.json (generator/build.py)
   GET  api/plans     index.json + shared state (favourites, built marks)
   POST api/state     {"op": "fav" | "done", "id": plan id, "on": bool}
 

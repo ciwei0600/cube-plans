@@ -7,176 +7,138 @@
 <link rel="stylesheet" href="style.css">
 <style>
 .wrap{max-width:1100px}
-.book{background:#fff;border-radius:18px;border:1px solid #e6e2dd;overflow:hidden}
-.pg{position:relative;background:linear-gradient(180deg,#f6fafe,#d4e5f6);touch-action:pan-y}
-.pg img{display:block;width:100%;aspect-ratio:4/3;max-height:66vh;object-fit:contain;user-select:none;-webkit-user-drag:none}
-.pg.inv img{background:#fff}
-.cap{padding:14px 18px 6px;font-size:21px;line-height:1.5;font-weight:600;min-height:64px}
-.cap small{display:block;font-weight:400;color:var(--muted);font-size:14px;margin-top:2px}
-.nav{display:flex;gap:12px;padding:10px 16px 16px;align-items:center}
-.nav .big{flex:1;font-size:20px;padding:14px;border-radius:14px}
-.dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 16px 6px}
-.dots i{width:12px;height:12px;border-radius:50%;background:#d5dbe2;cursor:pointer}
-.dots i.on{background:var(--brown);transform:scale(1.25)}
-.dots i.seen{background:#9fb4c8}
-.info .row{gap:6px}
-.chips span{font-size:13px;background:#eef3f8;color:#3a5068;border-radius:20px;padding:3px 10px}
-.tip{background:#fff6e5;border:1px solid #f0d9a8;color:#7a5413;border-radius:12px;padding:10px 14px;font-size:14px;margin-top:10px}
-.lay{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px}
-.lay .btn small{opacity:.75;font-size:12px;margin-left:3px}
-.sheet{display:block;width:100%;max-width:440px;border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px #0001}
-table.bom td .mt{width:30px;height:30px;vertical-align:middle;margin-right:8px}
-/* 全部步骤：小图网格（和 A4 图纸一样一页 8 张） */
-.all{display:none;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.all .st{break-inside:avoid;border:1px solid #e6e2dd;border-radius:12px;overflow:hidden;background:#fff}
-.all .st img{width:100%;display:block;aspect-ratio:4/3;object-fit:contain;background:linear-gradient(180deg,#f6fafe,#d4e5f6)}
-.all .st p{margin:0;padding:7px 10px;font-size:14px;font-weight:600;line-height:1.4}
-body.list .book{display:none}
-body.list .all{display:grid}
-@page{size:A4;margin:9mm}
-@media print{.top,.nav,.dots,.info{display:none!important} body{background:#fff} .wrap{padding:0;max-width:none}
-  .book{display:none!important} .all{display:grid!important;grid-template-columns:1fr 1fr;gap:3mm}
-  .all .st{height:62mm;display:flex;flex-direction:column;border-color:#c9d2dc}
-  body.pp6 .all .st{height:83mm} body.pp4 .all .st{height:126mm}
-  .all .st img{flex:1;min-height:0;height:auto;aspect-ratio:auto;background:none}
-  .all .st p{font-size:10pt;padding:1mm 3mm}}
+.top a{text-decoration:none}
+.book{background:white;border-radius:18px;border:1px solid var(--line);overflow:hidden}
+figure{margin:0}
+figure[hidden],figcaption,.print-title{display:none}
+figure img{display:block;width:100%;height:min(69vh,76vw);object-fit:contain;cursor:pointer}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid #eee}
+#count{color:var(--muted);font-size:15px}
+.angles{display:flex;background:#f2f0ed;padding:4px;border-radius:14px}
+.angles button{padding:8px 22px;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
+.angles button[aria-pressed=true]{background:#fff;color:var(--brown);font-weight:600;box-shadow:0 1px 4px #0002}
+#doneBtn[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
+@media(max-width:560px){
+  .top{gap:6px;padding:10px}
+  .top h1{font-size:16px}
+  .btn{padding:8px 10px}
+  .wrap{padding:10px}
+  .toolbar{padding:10px;gap:6px}
+  .angles button{padding:7px 12px;font-size:14px}
+  #count{font-size:13px}
+}
+@page{size:A4;margin:10mm}
+@media print{
+  html,body{background:white}
+  .top,.toolbar,#message{display:none}
+  .wrap{max-width:none;padding:0}
+  .book{border:none;border-radius:0}
+  .print-title{display:block;font-size:20pt;margin:0 0 4mm}
+  figure,figure[hidden]{display:block;position:relative;break-inside:avoid;border-top:1px solid #ccc}
+  figure img{height:127mm;padding-top:1mm}
+  figcaption{display:block;position:absolute;top:4mm;font-size:12pt}
+}
 </style>
 </head>
 <body>
-<div class="top">
-  <a class="back" href="./">‹</a>
+<header class="top">
+  <a class="back" href="./" aria-label="返回图纸列表">‹</a>
   <h1 id="title">磁力方块图纸</h1>
-  <button class="btn" id="favBtn">☆ 收藏</button>
-  <button class="btn" id="modeBtn">全部步骤</button>
-  <a class="btn" id="pdfBtn" target="_blank" style="text-decoration:none">A4 图纸</a>
-</div>
-<div class="wrap">
-  <div class="book" id="book">
-    <div class="pg" id="pg"><img id="img" alt=""></div>
-    <div class="cap" id="cap"></div>
-    <div class="dots" id="dots"></div>
-    <div class="nav">
-      <button class="btn big" id="prev">‹ 上一步</button>
-      <button class="btn primary big" id="next">下一步 ›</button>
+  <button class="btn" id="favBtn" disabled>☆ 收藏</button>
+  <a class="btn primary" id="pdfBtn" target="_blank" rel="noopener" hidden>A4 图纸</a>
+</header>
+<main class="wrap">
+  <div class="book" id="book" hidden>
+    <h2 class="print-title"></h2>
+    <figure><img alt=""><figcaption>正面</figcaption></figure>
+    <figure hidden><img alt=""><figcaption>背面</figcaption></figure>
+    <div class="toolbar">
+      <span id="count"></span>
+      <div class="angles" role="group" aria-label="查看成品">
+        <button aria-pressed="true">正面</button>
+        <button aria-pressed="false">背面</button>
+      </div>
+      <button class="btn" id="doneBtn">标记搭过</button>
     </div>
   </div>
-  <div class="all" id="all"></div>
-
-  <div class="info" id="info"></div>
-</div>
+  <p id="message" role="status">加载中…</p>
+</main>
 <script>
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const LS = k => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { return {}; } };
-const setLS = (k, f) => { const o = LS(k); f(o); localStorage.setItem(k, JSON.stringify(o)); };
 const id = new URLSearchParams(location.search).get('id');
-let P, V, ST = { fav: {}, done: {} }, pages = [], cur = 0;
-async function setState(op, on) {
-  const r = await fetch('api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op, id: P.id, on }) });
-  if (r.ok) ST = (await r.json()).state;
-  refreshBtns();
+const figures = document.querySelectorAll('figure');
+const angles = document.querySelectorAll('.angles button');
+const favBtn = document.getElementById('favBtn');
+const doneBtn = document.getElementById('doneBtn');
+const pdfBtn = document.getElementById('pdfBtn');
+const message = document.getElementById('message');
+function showView(index) {
+  figures.forEach((figure, i) => {
+    figure.hidden = i !== index;
+    angles[i].setAttribute('aria-pressed', String(i === index));
+  });
 }
+angles.forEach((button, i) => button.onclick = () => showView(i));
+figures.forEach((figure, i) => figure.onclick = () => showView(1 - i));
+document.addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft') showView(0);
+  if (event.key === 'ArrowRight') showView(1);
+});
 
+function refresh(state) {
+  const fav = !!state.fav[id], done = state.done[id];
+  favBtn.textContent = fav ? '★ 已收藏' : '☆ 收藏';
+  favBtn.classList.toggle('on', fav);
+  favBtn.setAttribute('aria-pressed', String(fav));
+  doneBtn.textContent = done ? '✓ 搭过了' : '标记搭过';
+  doneBtn.title = done ? done + ' 搭过，点击取消标记' : '';
+  doneBtn.setAttribute('aria-pressed', String(!!done));
+}
+async function toggle(button, op) {
+  button.disabled = true;
+  try {
+    const on = button.getAttribute('aria-pressed') !== 'true';
+    const r = await fetch('api/state', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({op, id, on})});
+    if (!r.ok) throw new Error();
+    refresh((await r.json()).state);
+    message.hidden = true;
+  } catch {
+    message.textContent = '保存失败，请重试';
+    message.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
+}
 async function load() {
-  const r = await fetch('api/plans', { cache: 'no-store' });
+  const r = await fetch('api/plans', {cache:'no-store'});
   if (r.status === 401) return location.href = '/login.html?next=' + encodeURIComponent(location.pathname + location.search);
-  const D = await r.json(); V = D.version; ST = D.state;
-  P = D.plans.find(p => p.id === id);
-  if (!P) { document.querySelector('.wrap').innerHTML = '<div class="empty">找不到这份图纸</div>'; return; }
-  document.title = P.name + ' · 磁力方块图纸';
-  document.getElementById('title').textContent = P.name;
-  const src = f => `data/${encodeURIComponent(P.id)}/${encodeURIComponent(f)}?v=${encodeURIComponent(V)}`;
-  pages = [{ img: src(P.inventory_img), text: '先把这些方块找出来', sub: `一共 ${P.pieces} 块。方块都一样大，形状搭对就行；颜色只是建议，用什么方块都可以。`, inv: true }]
-    .concat(P.steps.map((s, i) => ({ img: src(s.img), text: s.text, sub: s.parts.join('　') })))
-    .concat([{ img: src(P.done[0]), text: '完成啦！真棒！', sub: '点图片看看背面' , done: true }]);
-  const AGE = D.ages.find(a => a.id === P.age) || {}, ageName = AGE.name || P.age;
-  const TH = D.themes.find(t => t.id === P.theme) || {};
-  let lay = String(localStorage.getItem('cube.lay.' + P.age) || AGE.per_page || 6);
-  if (!P.pdfs[lay]) lay = Object.keys(P.pdfs)[0];
-  document.getElementById('info').innerHTML = `
-    <div class="row chips"><span>${esc(ageName)}</span>${TH.name ? `<span>${esc(TH.icon)} ${esc(TH.name)}</span>` : ''}<span>${P.pieces} 块</span><span>${P.steps.length} 步</span>
-      <span>约 ${P.minutes} 分钟</span><span>难度 ${'★'.repeat(P.level)}${'☆'.repeat(3 - P.level)}</span></div>
-    <p>${esc(P.desc)}</p>
-    <div class="tip">家长提示：${esc(P.tip)}</div>
-    <p style="font-size:13px">方块规格：${esc(P.size)}。以形状为主：颜色只是建议，家里有什么方块就用什么，摆的位置对就行。</p>
-    <div class="bomhd" style="margin-top:12px"><h3>方块清单</h3></div>
-    <div class="bomwrap"><table class="bom"><thead><tr><th>方块（颜色只是建议）</th><th>数量</th></tr></thead><tbody>
-    ${P.parts.map(x => { const m = (D.mats || []).find(k => k.name === x.name); return `<tr><td>${m ? `<img class="mt" src="data/mat-${esc(m.id)}.png?v=${esc(V)}" alt="">` : ''}${esc(x.name)}</td><td class="qty">${x.qty}</td></tr>`; }).join('')}
-    </tbody></table></div>
-    <div class="row acts2" style="margin-top:12px"><button class="btn" id="doneBtn"></button></div>
-    <div class="bomhd" style="margin-top:16px"><h3>打印 A4 图纸</h3></div>
-    <div class="lay" id="lay"></div>
-    <a id="sheetLink" target="_blank"><img class="sheet" id="sheetImg" alt=""></a>
-    <p style="font-size:13px" id="sheetNote"></p>`;
-  const setLay = n => {
-    lay = n; localStorage.setItem('cube.lay.' + P.age, n);
-    const f = P.pdfs[n];
-    document.getElementById('lay').innerHTML = Object.keys(P.pdfs).sort().map(k =>
-      `<button class="btn ${k === n ? 'on' : ''}" data-k="${k}">一页 ${k} 张<small>${P.pdfs[k].pages} 页${String(AGE.per_page) === k ? ' · 推荐' : ''}</small></button>`).join('') +
-      `<a class="btn primary" href="${src(f.file)}" target="_blank" style="text-decoration:none">下载 PDF</a>`;
-    document.querySelectorAll('#lay [data-k]').forEach(b => b.onclick = () => setLay(b.dataset.k));
-    document.getElementById('sheetLink').href = src(f.file);
-    document.getElementById('sheetImg').src = src(f.preview);
-    document.getElementById('sheetNote').textContent = `第 1 页预览，共 ${f.pages} 页。打印时选 A4、实际大小（100%）。`;
-    document.getElementById('pdfBtn').href = src(f.file);
-    document.body.classList.remove('pp4', 'pp6', 'pp8'); document.body.classList.add('pp' + n);
-  };
-  setLay(lay);
-  document.getElementById('all').innerHTML = `<div class="st"><img src="${src(P.inventory_img)}" alt=""></div>` +
-    P.steps.map((s, i) => `<div class="st"><img src="${src(s.img)}" alt="" loading="lazy"><p>${i + 1}. ${esc(s.text)}</p></div>`).join('') +
-    P.done.map((f, i) => `<div class="st"><img src="${src(f)}" alt="" loading="lazy"><p>${i ? '完成：背面' : '完成啦！'}</p></div>`).join('');
-  document.getElementById('dots').innerHTML = pages.map((_, i) => `<i data-i="${i}"></i>`).join('');
-  document.querySelectorAll('#dots i').forEach(d => d.onclick = () => go(+d.dataset.i));
-  pages.forEach(p => { const im = new Image(); im.src = p.img; });       // preload
-  const saved = LS('cube.pos')[P.id];
-  go(saved && saved < pages.length - 1 ? saved : 0);
-  refreshBtns();
-  document.getElementById('img').onclick = () => {
-    if (!pages[cur].done) return;
-    const im = document.getElementById('img'); const b = src(P.done[1]);
-    im.src = im.src.includes(P.done[1]) ? src(P.done[0]) : b;
-  };
+  if (!r.ok) throw new Error();
+  const data = await r.json();
+  const plan = data.plans.find(p => p.id === id);
+  if (!plan) {
+    message.textContent = '找不到这份图纸';
+    return;
+  }
+  const src = file => 'data/' + encodeURIComponent(id) + '/' + encodeURIComponent(file) + '?v=' + encodeURIComponent(data.version);
+  document.title = plan.name + ' · 磁力方块图纸';
+  document.getElementById('title').textContent = plan.name;
+  document.getElementById('count').textContent = plan.pieces + ' 块';
+  document.querySelector('.print-title').textContent = plan.name + ' · ' + plan.pieces + ' 块';
+  figures.forEach((figure, i) => {
+    const image = figure.querySelector('img');
+    image.src = src(plan.done[i]);
+    image.alt = plan.name + '成品' + angles[i].textContent;
+  });
+  pdfBtn.href = src(plan.pdf);
+  pdfBtn.hidden = false;
+  refresh(data.state);
+  favBtn.onclick = () => toggle(favBtn, 'fav');
+  doneBtn.onclick = () => toggle(doneBtn, 'done');
+  favBtn.disabled = false;
+  document.getElementById('book').hidden = false;
+  message.hidden = true;
 }
-function go(i) {
-  cur = Math.max(0, Math.min(pages.length - 1, i));
-  const p = pages[cur];
-  document.getElementById('img').src = p.img;
-  document.getElementById('pg').classList.toggle('inv', !!p.inv);
-  const n = cur > 0 && cur < pages.length - 1 ? `第 ${cur} 步：` : '';
-  document.getElementById('cap').innerHTML = `${esc(n + p.text)}<small>${esc(p.sub || '')}</small>`;
-  document.getElementById('prev').disabled = cur === 0;
-  const nx = document.getElementById('next');
-  nx.textContent = cur === 0 ? '开始搭 ›' : cur === pages.length - 1 ? '再搭一次 ↺' : '下一步 ›';
-  document.querySelectorAll('#dots i').forEach((d, j) => { d.className = j === cur ? 'on' : j < cur ? 'seen' : ''; });
-  setLS('cube.pos', o => o[P.id] = cur);
-  if (cur === pages.length - 1 && !ST.done[P.id]) setState('done', true);
-}
-function refreshBtns() {
-  const fav = ST.fav[P.id], done = ST.done[P.id];
-  document.getElementById('favBtn').textContent = fav ? '★ 已收藏' : '☆ 收藏';
-  document.getElementById('favBtn').classList.toggle('on', !!fav);
-  const db = document.getElementById('doneBtn');
-  if (db) db.textContent = done ? `搭过了（${done}）· 取消标记` : '标记为搭过了';
-}
-document.getElementById('prev').onclick = () => go(cur - 1);
-document.getElementById('next').onclick = () => go(cur === pages.length - 1 ? 0 : cur + 1);
-document.getElementById('favBtn').onclick = () => setState('fav', !ST.fav[P.id]);
-document.addEventListener('click', e => {
-  if (e.target.id !== 'doneBtn') return;
-  setState('done', !ST.done[P.id]);
-});
-document.getElementById('modeBtn').onclick = () => {
-  const on = document.body.classList.toggle('list');
-  document.getElementById('modeBtn').textContent = on ? '一步一步看' : '全部步骤';
-};
-document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft') go(cur - 1); });
-let sx = null;
-const pg = document.getElementById('pg');
-pg.addEventListener('touchstart', e => sx = e.touches[0].clientX, { passive: true });
-pg.addEventListener('touchend', e => {
-  if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
-  if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1));
-});
-load();
+load().catch(() => { message.textContent = '图纸加载失败，请刷新重试'; });
 </script>
 </body>
 </html>

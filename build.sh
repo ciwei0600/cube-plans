@@ -1,7 +1,7 @@
 #!/bin/sh
-# Re-draw instruction images into data/ (all plans, or only the given ids). The service picks them up immediately.
-set -e
-cd "$(dirname "$0")/generator"
-python3 build.py ../data "$@" 2>&1 | grep -v "bad X server" || true
-# per-age bundles (contents page + every plan) for printing everything at once
-python3 bundle.py ../data
+# Render all finished models, or refresh the requested IDs in an existing catalogue.
+set -eu
+cd "$(dirname "$0")"
+out="${CUBE_OUTPUT:-data}"
+python3 generator/build.py "$out" "$@"
+python3 generator/bundle.py "$out"
