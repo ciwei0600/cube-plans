@@ -1,13 +1,16 @@
-"""One printable A4 page per model, showing both finished views."""
+"""Six finished models per portrait A4, in reading order."""
 from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-DPI = 200
+DPI = 300
 MM = DPI / 25.4
 PW, PH = round(210 * MM), round(297 * MM)
-MARGIN = round(10 * MM)
+MARGIN = round(9 * MM)
+GAP = round(4 * MM)
+COLS, ROWS = 2, 3
+PER_PAGE = COLS * ROWS
 INK = "#1f2a37"
 MUTED = "#536477"
 
@@ -25,18 +28,23 @@ def font(size, bold=False):
     raise SystemExit("Install Noto Sans CJK (fonts-noto-cjk)")
 
 
-def make_pdf(path, name, pieces, front, back):
+def make_pdf(data, filename, plans):
+    if not 1 <= len(plans) <= PER_PAGE:
+        raise ValueError("Expected one to six models")
     page = Image.new("RGB", (PW, PH), "white")
     draw = ImageDraw.Draw(page)
-    draw.text((MARGIN, MARGIN + 34), name, font=font(62, True), fill=INK, anchor="lm")
-    draw.text((PW - MARGIN, MARGIN + 34), f"磁力方块   /   {pieces} 块",
-              font=font(34), fill=MUTED, anchor="rm")
-    top = MARGIN + 110
-    height = (PH - top - MARGIN) // 2
-    for label, view in (("正面", front), ("背面", back)):
-        width = round(view.width * height / view.height)
-        page.paste(view.resize((width, height), Image.Resampling.LANCZOS), ((PW - width) // 2, top))
-        draw.line((MARGIN, top, PW - MARGIN, top), fill="#cbd5df", width=3)
-        draw.text((MARGIN, top + 54), label, font=font(34, True), fill=MUTED, anchor="lm")
-        top += height
-    page.save(path, resolution=DPI, quality=94, title=f"磁力方块 · {name}")
+    width = (PW - 2 * MARGIN - GAP) // COLS
+    height = (PH - 2 * MARGIN - 2 * GAP) // ROWS
+    for i, plan in enumerate(plans):
+        row, col = divmod(i, COLS)
+        x = MARGIN + col * (width + GAP)
+        y = MARGIN + row * (height + GAP)
+        with Image.open(data / plan["id"] / plan["done"][0]) as front:
+            front.thumbnail((width - 16, height - 160), Image.Resampling.LANCZOS)
+            page.paste(front, (x + (width - front.width) // 2, y + (height - 120 - front.height) // 2))
+        draw.rounded_rectangle((x, y, x + width, y + height), radius=26, outline="#cbd5df", width=3)
+        draw.text((x + 48, y + height - 94), plan["name"], font=font(60, True), fill=INK, anchor="lm")
+        draw.text((x + width - 48, y + height - 94), f"{plan['pieces']} 块",
+                  font=font(46), fill=MUTED, anchor="rm")
+    title = "磁力方块 · " + "、".join(p["name"] for p in plans)
+    page.save(data / filename, resolution=DPI, quality=94, title=title)

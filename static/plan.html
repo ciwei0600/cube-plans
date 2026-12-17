@@ -10,7 +10,7 @@
 .top a{text-decoration:none}
 .book{background:white;border-radius:18px;border:1px solid var(--line);overflow:hidden}
 figure{margin:0}
-figure[hidden],figcaption,.print-title{display:none}
+figure[hidden]{display:none}
 figure img{display:block;width:100%;height:min(69vh,76vw);object-fit:contain;cursor:pointer}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid #eee}
 #count{color:var(--muted);font-size:15px}
@@ -27,17 +27,6 @@ figure img{display:block;width:100%;height:min(69vh,76vw);object-fit:contain;cur
   .angles button{padding:7px 12px;font-size:14px}
   #count{font-size:13px}
 }
-@page{size:A4;margin:10mm}
-@media print{
-  html,body{background:white}
-  .top,.toolbar,#message{display:none}
-  .wrap{max-width:none;padding:0}
-  .book{border:none;border-radius:0}
-  .print-title{display:block;font-size:20pt;margin:0 0 4mm}
-  figure,figure[hidden]{display:block;position:relative;break-inside:avoid;border-top:1px solid #ccc}
-  figure img{height:127mm;padding-top:1mm}
-  figcaption{display:block;position:absolute;top:4mm;font-size:12pt}
-}
 </style>
 </head>
 <body>
@@ -49,9 +38,8 @@ figure img{display:block;width:100%;height:min(69vh,76vw);object-fit:contain;cur
 </header>
 <main class="wrap">
   <div class="book" id="book" hidden>
-    <h2 class="print-title"></h2>
-    <figure><img alt=""><figcaption>正面</figcaption></figure>
-    <figure hidden><img alt=""><figcaption>背面</figcaption></figure>
+    <figure><img alt=""></figure>
+    <figure hidden><img alt=""></figure>
     <div class="toolbar">
       <span id="count"></span>
       <div class="angles" role="group" aria-label="查看成品">
@@ -63,6 +51,7 @@ figure img{display:block;width:100%;height:min(69vh,76vw);object-fit:contain;cur
   </div>
   <p id="message" role="status">加载中…</p>
 </main>
+<div id="printSheet" class="print-grid"></div>
 <script>
 const id = new URLSearchParams(location.search).get('id');
 const figures = document.querySelectorAll('figure');
@@ -123,13 +112,27 @@ async function load() {
   document.title = plan.name + ' · 磁力方块图纸';
   document.getElementById('title').textContent = plan.name;
   document.getElementById('count').textContent = plan.pieces + ' 块';
-  document.querySelector('.print-title').textContent = plan.name + ' · ' + plan.pieces + ' 块';
   figures.forEach((figure, i) => {
     const image = figure.querySelector('img');
     image.src = src(plan.done[i]);
     image.alt = plan.name + '成品' + angles[i].textContent;
   });
-  pdfBtn.href = src(plan.pdf);
+  pdfBtn.href = 'data/' + encodeURIComponent(plan.pdf) + '?v=' + encodeURIComponent(data.version);
+  const group = data.plans.filter(p => p.pdf === plan.pdf);
+  pdfBtn.title = '打开本页 ' + group.length + ' 款成品的 PDF';
+  for (const p of group) {
+    const card = document.createElement('div');
+    const image = new Image();
+    image.fetchPriority = 'low';
+    image.src = 'data/' + encodeURIComponent(p.id) + '/' + encodeURIComponent(p.done[0]) + '?v=' + encodeURIComponent(data.version);
+    const name = document.createElement('strong');
+    name.textContent = p.name;
+    const count = document.createElement('span');
+    count.textContent = p.pieces + ' 块';
+    card.className = 'print-card';
+    card.append(image, name, count);
+    document.getElementById('printSheet').append(card);
+  }
   pdfBtn.hidden = false;
   refresh(data.state);
   favBtn.onclick = () => toggle(favBtn, 'fav');

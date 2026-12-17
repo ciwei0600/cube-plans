@@ -47,7 +47,7 @@
     <button class="btn" id="fFav">★ 收藏</button>
     <button class="btn" id="fTodo">还没搭过</button>
   </div>
-  <div id="list"></div>
+  <div id="list" class="print-grid"></div>
   <p class="agedesc" style="margin-top:20px">颜色仅供参考，可以用家里现有的方块。</p>
   <div class="empty" id="empty" hidden></div>
 </div>
@@ -68,12 +68,12 @@ const inAge = p => age === 'all' || p.age === age;
 function card(p) {
   const fav = D.state.fav, done = D.state.done;
   const ageName = (D.ages.find(x => x.id === p.age) || {}).name || p.age;
-  return `<a class="pcard" href="plan.html?id=${encodeURIComponent(p.id)}">
-    <img src="data/${encodeURIComponent(p.id)}/${esc(p.cover)}?v=${esc(D.version)}" alt="" loading="lazy">
+  return `<a class="pcard print-card" style="--sheet-order:${D.plans.indexOf(p)}" href="plan.html?id=${encodeURIComponent(p.id)}">
+    <img src="data/${encodeURIComponent(p.id)}/${esc(p.cover)}?v=${esc(D.version)}" alt="" fetchpriority="low">
     ${done[p.id] ? '<span class="done">搭过了</span>' : ''}${fav[p.id] ? '<span class="fav">★</span>' : ''}
     <div class="b"><h2>${esc(p.name)}</h2>
       <p>${esc(p.desc)}</p>
-      <div class="meta">${age === 'all' ? `<span>${esc(ageName)}</span>` : ''}<span>${p.pieces} 块</span>
+      <div class="meta">${age === 'all' ? `<span>${esc(ageName)}</span>` : ''}<span class="pieces">${p.pieces} 块</span>
         <span>约 ${p.minutes} 分钟</span><span class="stars">${'★'.repeat(p.level)}${'☆'.repeat(3 - p.level)}</span></div>
     </div></a>`;
 }
@@ -87,7 +87,7 @@ function render() {
   const B = D.bundle;
   document.getElementById('dl').innerHTML = B ? `<div class="r"><b>📥 全部图纸合集</b>
     <a class="btn primary" href="data/${esc(B.file)}?v=${esc(D.version)}" download="磁力方块图纸-全部合集.pdf">下载 PDF<small>${B.plans} 份 · ${B.pages} 页 · ${B.mb} MB</small></a>
-    <span>每款一页 A4，含成品正面和背面。点击目录图片可跳转。</span></div>` : '';
+    <span>A4 每页 ${B.per_page} 款成品，两列三行。</span></div>` : '';
 
   const cntT = id => D.plans.filter(p => inAge(p) && (id === 'all' || p.theme === id)).length;
   document.getElementById('themes').innerHTML = [{ id: 'all', name: '全部主题', icon: '' }, ...D.themes].map(t =>

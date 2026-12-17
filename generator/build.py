@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the finished designs and their A4 sheets: build.py [out_dir] [plan_id ...]."""
+"""Render the front and back of each finished design: build.py [out_dir] [plan_id ...]."""
 import json
 from pathlib import Path
 import sys
@@ -8,7 +8,6 @@ import time
 from PIL import Image
 from cubes import Scene, validate_steps
 from plans import MODELS, AGES, THEMES, CAM_3D
-from sheet import make_pdf
 
 
 def final_image(cubes, cam):
@@ -33,10 +32,8 @@ def build(model, out):
     for image, filename in zip((front, back), views):
         image.save(folder / filename)
     front.resize((800, 600), Image.Resampling.LANCZOS).save(folder / "cover.jpg", quality=88)
-    pdf = f"{model['id']}-A4.pdf"
-    make_pdf(folder / pdf, model["name"], len(cubes), front, back)
     return {key: model[key] for key in ("id", "name", "age", "level", "minutes", "desc", "theme")} | {
-        "pieces": len(cubes), "cover": "cover.jpg", "done": views, "pdf": pdf,
+        "pieces": len(cubes), "cover": "cover.jpg", "done": views,
         "updated": time.strftime("%Y-%m-%d"),
     }
 

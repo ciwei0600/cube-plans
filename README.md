@@ -2,7 +2,7 @@
 
 按年龄和主题浏览磁力方块成品。打开图纸先看正面，点图片或正背面按钮切换视角，也可以用方向键。收藏和搭过记录由用户手动标记。
 
-每款图纸占一张 A4，正面和背面在同一页。首页可下载全部作品的 PDF 图册，点击目录缩略图可跳到对应作品。
+每张 A4 纵向排两列三行，展示六款成品正面，末页按剩余数量排版。首页下载全部作品的 PDF 图册，书签可跳转到对应页面。详情页的「A4 图纸」打开该款所在的单页 PDF。
 
 ## 生成和运行
 
@@ -21,7 +21,7 @@ python3 server.py
 - `./build.sh c-tree c-dino` 可在已有成品图册上更新指定模型，并重建合集。
 - 从旧版升级时用 `CUBE_OUTPUT=data.new ./build.sh` 生成到空目录，再执行 `python3 tests/check_catalogue.py data.new`。校验后将旧目录移出服务路径，切换到新版数据，保留独立的 `state.json`。
 - `generator/plans.py` 和 `plans2.py` 定义模型。构型分组用于几何校验，网页、索引和 PDF 只输出成品。
-- `generator/build.py` 生成封面和正背面视图，`sheet.py` 排版单页，`bundle.py` 生成带目录链接的 `data/all-plans.pdf`。
+- `generator/build.py` 生成封面和正背面视图，`sheet.py` 排版六宫格，`bundle.py` 生成带书签的 `data/all-plans.pdf`。
 - `GET api/plans` 读取图册与标记。`POST api/state` 保存收藏或搭过状态。
 
 ## 部署
