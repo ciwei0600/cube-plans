@@ -4,6 +4,8 @@
 
 每张 A4 纵向排两列三行，展示六款成品正面，末页按剩余数量排版。首页下载全部作品的 PDF 图册，书签可跳转到对应页面。详情页的「A4 图纸」打开该款所在的单页 PDF。
 
+首页「查看进阶款」收录 20 款 13–15 块的作品，可单独下载 4 页的 `challenge-15.pdf`。这些作品也收录在完整图册中。进阶款定义见 `generator/challenge15.py`。
+
 ## 生成和运行
 
 需要 Python 3.10 以上、NumPy、VTK、Pillow 和 pypdf。Linux 安装 fonts-noto-cjk，无桌面环境可使用 OSMesa。macOS 使用系统黑体。

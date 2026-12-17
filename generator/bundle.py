@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Lay out the finished models once for both the individual sheets and the collection."""
+"""Build the full collection, individual sheets and a printable 15-cube challenge."""
+from io import BytesIO
 import json
 from pathlib import Path
 import sys
@@ -7,6 +8,27 @@ import time
 
 from pypdf import PdfReader, PdfWriter
 from sheet import PER_PAGE, make_pdf
+
+
+def write_collection(data, plans, filename, title, *, individual=False):
+    writer = PdfWriter()
+    writer.add_metadata({"/Title": title})
+    for start in range(0, len(plans), PER_PAGE):
+        group = plans[start:start + PER_PAGE]
+        page = start // PER_PAGE
+        sheet = make_pdf(data, group)
+        writer.add_page(PdfReader(BytesIO(sheet)).pages[0])
+        if individual:
+            name = f"sheet-{page + 1:02d}.pdf"
+            (data / name).write_bytes(sheet)
+            for plan in group:
+                plan["pdf"] = name
+        for plan in group:
+            writer.add_outline_item(title=plan["name"], page_number=page)
+    path = data / filename
+    writer.write(path)
+    return {"file": path.name, "pages": len(writer.pages), "plans": len(plans),
+            "per_page": PER_PAGE, "mb": round(path.stat().st_size / 1e6, 1)}
 
 
 def main():
@@ -17,25 +39,15 @@ def main():
              if p["age"] == age["id"] and p["theme"] == theme["id"]]
     if not plans or len(plans) != len(idx["plans"]):
         raise ValueError("Check age and theme for every plan")
-    writer = PdfWriter()
-    writer.add_metadata({"/Title": "磁力方块 · 成品图册"})
-    for start in range(0, len(plans), PER_PAGE):
-        group = plans[start:start + PER_PAGE]
-        page = start // PER_PAGE
-        filename = f"sheet-{page + 1:02d}.pdf"
-        make_pdf(data, filename, group)
-        writer.add_page(PdfReader(data / filename).pages[0])
-        for plan in group:
-            plan["pdf"] = filename
-            writer.add_outline_item(title=plan["name"], page_number=page)
-    path = data / "all-plans.pdf"
-    writer.write(path)
+    # Keep existing sheets in order, filling the last empty slot before adding sheets.
+    challenge = [p for p in plans if p.get("collection") == "challenge15"]
+    plans = [p for p in plans if p.get("collection") != "challenge15"] + challenge
     idx["plans"] = plans
+    idx["bundle"] = write_collection(data, plans, "all-plans.pdf", "磁力方块 · 成品图册", individual=True)
+    idx["challenge15"] = write_collection(data, challenge, "challenge-15.pdf", "磁力方块 · 13–15 块进阶款")
     idx["version"] = time.strftime("%Y%m%d%H%M%S")
-    idx["bundle"] = {"file": path.name, "pages": len(writer.pages), "plans": len(plans),
-                     "per_page": PER_PAGE, "mb": round(path.stat().st_size / 1e6, 1)}
     index.write_text(json.dumps(idx, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(idx["bundle"])
+    print(idx["bundle"], idx["challenge15"])
 
 
 if __name__ == "__main__":

@@ -104,6 +104,9 @@ async function load() {
   if (!r.ok) throw new Error();
   const data = await r.json();
   const plan = data.plans.find(p => p.id === id);
+  if (plan?.collection === 'challenge15' && new URLSearchParams(location.search).get('collection') === 'challenge15') {
+    document.querySelector('.back').href = './?collection=challenge15';
+  }
   if (!plan) {
     message.textContent = '找不到这份图纸';
     return;

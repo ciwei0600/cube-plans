@@ -1,5 +1,6 @@
 """Six finished models per portrait A4, in reading order."""
 from functools import lru_cache
+from io import BytesIO
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -28,7 +29,7 @@ def font(size, bold=False):
     raise SystemExit("Install Noto Sans CJK (fonts-noto-cjk)")
 
 
-def make_pdf(data, filename, plans):
+def make_pdf(data, plans):
     if not 1 <= len(plans) <= PER_PAGE:
         raise ValueError("Expected one to six models")
     page = Image.new("RGB", (PW, PH), "white")
@@ -47,4 +48,6 @@ def make_pdf(data, filename, plans):
         draw.text((x + width - 48, y + height - 94), f"{plan['pieces']} 块",
                   font=font(46), fill=MUTED, anchor="rm")
     title = "磁力方块 · " + "、".join(p["name"] for p in plans)
-    page.save(data / filename, resolution=DPI, quality=94, title=title)
+    output = BytesIO()
+    page.save(output, format="PDF", resolution=DPI, quality=94, title=title)
+    return output.getvalue()

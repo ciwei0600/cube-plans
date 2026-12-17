@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <style>
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chips[hidden]{display:none}
 .chips .btn{border-radius:20px;padding:8px 15px;font-size:15px}
 .chips .btn small{opacity:.7;margin-left:4px;font-size:12px}
 .chips.th .btn{padding:7px 13px;font-size:14px}
@@ -53,6 +54,7 @@
 </div>
 <script>
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const challenge = new URLSearchParams(location.search).get('collection') === 'challenge15';
 let D = null, age = localStorage.getItem('cube.age') || '3-4', theme = localStorage.getItem('cube.theme') || 'all',
   onlyFav = false, onlyTodo = false;
 
@@ -60,6 +62,16 @@ async function load() {
   const r = await fetch('api/plans', { cache: 'no-store' });
   if (r.status === 401) return location.href = '/login.html?next=' + encodeURIComponent(location.pathname);
   D = await r.json();
+  if (challenge) {
+    D.plans = D.plans.filter(p => p.collection === 'challenge15');
+    D.themes = D.themes.filter(t => D.plans.some(p => p.theme === t.id));
+    age = theme = 'all';
+    document.title = '磁力方块 · 进阶款';
+    document.querySelector('.top h1').textContent = document.title;
+    document.querySelector('.back').href = './';
+    document.getElementById('ages').hidden = true;
+    document.getElementById('q').placeholder = '搜索：海龟、赛车、灯塔…';
+  }
   if (age !== 'all' && !D.ages.some(a => a.id === age)) age = 'all';
   if (theme !== 'all' && !D.themes.some(t => t.id === theme)) theme = 'all';
   render();
@@ -68,7 +80,7 @@ const inAge = p => age === 'all' || p.age === age;
 function card(p) {
   const fav = D.state.fav, done = D.state.done;
   const ageName = (D.ages.find(x => x.id === p.age) || {}).name || p.age;
-  return `<a class="pcard print-card" style="--sheet-order:${D.plans.indexOf(p)}" href="plan.html?id=${encodeURIComponent(p.id)}">
+  return `<a class="pcard print-card" style="--sheet-order:${D.plans.indexOf(p)}" href="plan.html?id=${encodeURIComponent(p.id)}${challenge ? '&amp;collection=challenge15' : ''}">
     <img src="data/${encodeURIComponent(p.id)}/${esc(p.cover)}?v=${esc(D.version)}" alt="" fetchpriority="low">
     ${done[p.id] ? '<span class="done">搭过了</span>' : ''}${fav[p.id] ? '<span class="fav">★</span>' : ''}
     <div class="b"><h2>${esc(p.name)}</h2>
@@ -84,15 +96,17 @@ function render() {
   document.querySelectorAll('#ages .btn').forEach(b => b.onclick = () => { age = b.dataset.a; localStorage.setItem('cube.age', age); render(); });
   const a = D.ages.find(x => x.id === age);
   document.getElementById('agedesc').textContent = a ? `${a.name}：${a.desc}` : `共 ${D.plans.length} 份图纸`;
-  const B = D.bundle;
-  document.getElementById('dl').innerHTML = B ? `<div class="r"><b>📥 全部图纸合集</b>
-    <a class="btn primary" href="data/${esc(B.file)}?v=${esc(D.version)}" download="磁力方块图纸-全部合集.pdf">下载 PDF<small>${B.plans} 份 · ${B.pages} 页 · ${B.mb} MB</small></a>
-    <span>A4 每页 ${B.per_page} 款成品，两列三行。</span></div>` : '';
+  const B = challenge ? D.challenge15 : D.bundle;
+  const label = challenge ? '进阶款 · 13–15 块' : '全部图纸合集';
+  document.getElementById('dl').innerHTML = B ? `<div class="r"><b>${label}</b>
+    <a class="btn primary" href="data/${esc(B.file)}?v=${esc(D.version)}" download="磁力方块-${label}.pdf">下载 PDF<small>${B.plans} 款 · ${B.pages} 页 · ${B.mb} MB</small></a>
+    <span>A4 每页 ${B.per_page} 款成品，两列三行。</span>
+    <a class="btn" href="${challenge ? './' : '?collection=challenge15'}">${challenge ? '返回全部图纸' : '查看进阶款 · 13–15 块（' + D.challenge15.plans + ' 款）'}</a></div>` : '';
 
   const cntT = id => D.plans.filter(p => inAge(p) && (id === 'all' || p.theme === id)).length;
   document.getElementById('themes').innerHTML = [{ id: 'all', name: '全部主题', icon: '' }, ...D.themes].map(t =>
     `<button class="btn ${t.id === theme ? 'on' : ''} ${cntT(t.id) ? '' : 'empty0'}" data-t="${esc(t.id)}">${t.icon ? esc(t.icon) + ' ' : ''}${esc(t.name)}<small>${cntT(t.id)}</small></button>`).join('');
-  document.querySelectorAll('#themes .btn').forEach(b => b.onclick = () => { theme = b.dataset.t; localStorage.setItem('cube.theme', theme); render(); });
+  document.querySelectorAll('#themes .btn').forEach(b => b.onclick = () => { theme = b.dataset.t; if (!challenge) localStorage.setItem('cube.theme', theme); render(); });
 
   const q = document.getElementById('q').value.trim();
   const ok = p => inAge(p) && (theme === 'all' || p.theme === theme) && (!q || (p.name + p.desc).includes(q))
@@ -102,7 +116,7 @@ function render() {
   document.getElementById('list').innerHTML = D.themes.map(t => {
     const ps = list.filter(p => p.theme === t.id);
     if (!ps.length) return '';
-    return `<div class="sec"><h2>${esc(t.icon)} ${esc(t.name)}</h2><span>${ps.length} 份 · ${esc(t.desc)}</span></div>
+    return `<div class="sec"><h2>${esc(t.icon)} ${esc(t.name)}</h2><span>${ps.length} 份${challenge ? '' : ' · ' + esc(t.desc)}</span></div>
       <div class="grid">${ps.map(card).join('')}</div>`;
   }).join('');
   const em = document.getElementById('empty');

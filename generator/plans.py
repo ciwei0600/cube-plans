@@ -322,7 +322,8 @@ MODELS = [
 ]
 
 from plans2 import MODELS as _MORE  # noqa: E402  (20 more plans for 3–4 and 20 for 4–6)
-MODELS += _MORE
+from challenge15 import MODELS as _CHALLENGE  # noqa: E402
+MODELS += _MORE + _CHALLENGE
 
 ids = [m["id"] for m in MODELS]
 assert len(ids) == len(set(ids)), "duplicate plan id"

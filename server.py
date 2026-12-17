@@ -43,6 +43,11 @@ def save_state(st):
     os.replace(tmp, STATE)
 
 
+class CatalogueServer(ThreadingHTTPServer):
+    # A catalogue view can queue dozens of thumbnail requests in a burst.
+    request_queue_size = 128
+
+
 class H(BaseHTTPRequestHandler):
     server_version = "cube-plans"
 
@@ -116,7 +121,7 @@ class H(BaseHTTPRequestHandler):
 
 def main():
     host, port = os.environ.get("HOST", "127.0.0.1"), int(os.environ.get("PORT", "8120"))
-    srv = ThreadingHTTPServer((host, port), H)
+    srv = CatalogueServer((host, port), H)
     print(f"磁力方块图纸 on http://{host}:{port}/", flush=True)
     srv.serve_forever()
 

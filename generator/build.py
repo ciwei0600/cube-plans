@@ -32,7 +32,8 @@ def build(model, out):
     for image, filename in zip((front, back), views):
         image.save(folder / filename)
     front.resize((800, 600), Image.Resampling.LANCZOS).save(folder / "cover.jpg", quality=88)
-    return {key: model[key] for key in ("id", "name", "age", "level", "minutes", "desc", "theme")} | {
+    keys = ("id", "name", "age", "level", "minutes", "desc", "theme", "collection")
+    return {key: model[key] for key in keys if key in model} | {
         "pieces": len(cubes), "cover": "cover.jpg", "done": views,
         "updated": time.strftime("%Y-%m-%d"),
     }

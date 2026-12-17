@@ -7,8 +7,25 @@ from PIL import Image, ImageChops
 from pypdf import PdfReader
 
 
+def check_challenge(root, data):
+    plans = [p for p in data["plans"] if p.get("collection") == "challenge15"]
+    assert len(plans) == 20 and len({p["name"] for p in plans}) == 20
+    assert all(13 <= p["pieces"] <= 15 for p in plans)
+    assert max(p["pieces"] for p in plans) == 15
+    info = data["challenge15"]
+    reader = PdfReader(root / info["file"])
+    assert len(reader.pages) == info["pages"] == 4
+    assert info["per_page"] == 6 and info["plans"] == 20
+    assert [item.title for item in reader.outline] == [p["name"] for p in plans]
+    assert [reader.get_destination_page_number(item) for item in reader.outline] == [
+        i // 6 for i in range(len(plans))]
+    assert all(abs(p.mediabox.width - 595) < 1 and abs(p.mediabox.height - 842) < 1
+               for p in reader.pages)
+
+
 def check(root):
     data = json.loads((root / "index.json").read_text(encoding="utf-8"))
+    check_challenge(root, data)
     plans = data["plans"]
     assert plans and len({p["id"] for p in plans}) == len(plans)
     assert "mats" not in data and all("per_page" not in age for age in data["ages"])
