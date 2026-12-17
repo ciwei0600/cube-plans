@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageOps
 from pypdf import PdfReader
 
 
@@ -23,9 +23,33 @@ def check_challenge(root, data):
                for p in reader.pages)
 
 
+def check_flat(root, data):
+    plans = [p for p in data["plans"] if p["age"] == "3-4"]
+    info = data["flat34"]
+    reader = PdfReader(root / info["file"])
+    assert len(plans) == info["plans"] and info["per_page"] == 6
+    assert len(reader.pages) == info["pages"] == (len(plans) + 5) // 6
+    assert [item.title for item in reader.outline] == [p["name"] for p in plans]
+    for n, plan in enumerate(plans):
+        page = n // 6
+        assert reader.get_destination_page_number(reader.outline[n]) == page
+        assert plan["flat_pdf"] == f"flat-{page + 1:02d}.pdf"
+        if n % 6 == 0:
+            sheet, = PdfReader(root / plan["flat_pdf"]).pages
+            assert sheet.images[0].data == reader.pages[page].images[0].data
+            assert abs(sheet.mediabox.width - 595) < 1 and abs(sheet.mediabox.height - 842) < 1
+        folder = root / plan["id"]
+        with Image.open(folder / "done.png") as front, Image.open(folder / "done_back.png") as back:
+            assert not ImageChops.difference(ImageOps.mirror(front), back).getbbox()
+            # Only fills, outlines and the white canvas, with no perspective shading.
+            assert front.getcolors(1 + 2 * plan["pieces"]) is not None
+    assert not any(p.get("flat_pdf") for p in data["plans"] if p["age"] != "3-4")
+
+
 def check(root):
     data = json.loads((root / "index.json").read_text(encoding="utf-8"))
     check_challenge(root, data)
+    check_flat(root, data)
     plans = data["plans"]
     assert plans and len({p["id"] for p in plans}) == len(plans)
     assert "mats" not in data and all("per_page" not in age for age in data["ages"])

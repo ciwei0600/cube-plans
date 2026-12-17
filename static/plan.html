@@ -120,8 +120,9 @@ async function load() {
     image.src = src(plan.done[i]);
     image.alt = plan.name + '成品' + angles[i].textContent;
   });
-  pdfBtn.href = 'data/' + encodeURIComponent(plan.pdf) + '?v=' + encodeURIComponent(data.version);
-  const group = data.plans.filter(p => p.pdf === plan.pdf);
+  const sheet = p => p.flat_pdf || p.pdf;
+  pdfBtn.href = 'data/' + encodeURIComponent(sheet(plan)) + '?v=' + encodeURIComponent(data.version);
+  const group = data.plans.filter(p => (plan.flat_pdf ? p.flat_pdf === plan.flat_pdf : p.pdf === plan.pdf));
   pdfBtn.title = '打开本页 ' + group.length + ' 款成品的 PDF';
   for (const p of group) {
     const card = document.createElement('div');

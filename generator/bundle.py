@@ -10,7 +10,7 @@ from pypdf import PdfReader, PdfWriter
 from sheet import PER_PAGE, make_pdf
 
 
-def write_collection(data, plans, filename, title, *, individual=False):
+def write_collection(data, plans, filename, title, *, individual=None):
     writer = PdfWriter()
     writer.add_metadata({"/Title": title})
     for start in range(0, len(plans), PER_PAGE):
@@ -19,10 +19,10 @@ def write_collection(data, plans, filename, title, *, individual=False):
         sheet = make_pdf(data, group)
         writer.add_page(PdfReader(BytesIO(sheet)).pages[0])
         if individual:
-            name = f"sheet-{page + 1:02d}.pdf"
+            name = f"{individual}-{page + 1:02d}.pdf"
             (data / name).write_bytes(sheet)
             for plan in group:
-                plan["pdf"] = name
+                plan["pdf" if individual == "sheet" else "flat_pdf"] = name
         for plan in group:
             writer.add_outline_item(title=plan["name"], page_number=page)
     path = data / filename
@@ -43,7 +43,9 @@ def main():
     challenge = [p for p in plans if p.get("collection") == "challenge15"]
     plans = [p for p in plans if p.get("collection") != "challenge15"] + challenge
     idx["plans"] = plans
-    idx["bundle"] = write_collection(data, plans, "all-plans.pdf", "磁力方块 · 成品图册", individual=True)
+    idx["bundle"] = write_collection(data, plans, "all-plans.pdf", "磁力方块 · 成品图册", individual="sheet")
+    flat = [p for p in plans if p["age"] == "3-4"]
+    idx["flat34"] = write_collection(data, flat, "flat-3-4.pdf", "磁力方块 · 3–4 岁平面图册", individual="flat")
     idx["challenge15"] = write_collection(data, challenge, "challenge-15.pdf", "磁力方块 · 13–15 块进阶款")
     idx["version"] = time.strftime("%Y%m%d%H%M%S")
     index.write_text(json.dumps(idx, ensure_ascii=False, indent=1), encoding="utf-8")

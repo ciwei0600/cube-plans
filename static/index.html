@@ -96,10 +96,12 @@ function render() {
   document.querySelectorAll('#ages .btn').forEach(b => b.onclick = () => { age = b.dataset.a; localStorage.setItem('cube.age', age); render(); });
   const a = D.ages.find(x => x.id === age);
   document.getElementById('agedesc').textContent = a ? `${a.name}：${a.desc}` : `共 ${D.plans.length} 份图纸`;
-  const B = challenge ? D.challenge15 : D.bundle;
-  const label = challenge ? '进阶款 · 13–15 块' : '全部图纸合集';
+  const flat = age === '3-4' && D.flat34;
+  const B = challenge ? D.challenge15 : flat || D.bundle;
+  const label = challenge ? '进阶款 · 13–15 块' : flat ? '3–4 岁平面图册' : '全部图纸合集';
   document.getElementById('dl').innerHTML = B ? `<div class="r"><b>${label}</b>
     <a class="btn primary" href="data/${esc(B.file)}?v=${esc(D.version)}" download="磁力方块-${label}.pdf">下载 PDF<small>${B.plans} 款 · ${B.pages} 页 · ${B.mb} MB</small></a>
+    ${flat ? `<a class="btn" href="data/${esc(D.bundle.file)}?v=${esc(D.version)}" download="磁力方块-全部图纸合集.pdf">全部年龄 · ${D.bundle.plans} 款</a>` : ''}
     <span>A4 每页 ${B.per_page} 款成品，两列三行。</span>
     <a class="btn" href="${challenge ? './' : '?collection=challenge15'}">${challenge ? '返回全部图纸' : '查看进阶款 · 13–15 块（' + D.challenge15.plans + ' 款）'}</a></div>` : '';
 

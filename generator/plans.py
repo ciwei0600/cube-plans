@@ -10,7 +10,7 @@ validate_steps() checks overlap / every group stands on the table / one piece at
 from cubes import C, row
 
 AGES = [
-    {"id": "3-4", "name": "3–4 岁", "desc": "7–14 块"},
+    {"id": "3-4", "name": "3–4 岁", "desc": "单层平面拼图，所有方块平铺在桌上"},
     {"id": "4-6", "name": "4–6 岁", "desc": "11–26 块"},
     {"id": "6+", "name": "6 岁以上", "desc": "大作品，几十块"},
 ]
@@ -278,16 +278,11 @@ MODELS = [
          ]),
 
     # ================================================================ 生活趣味
-    dict(id="c-table", theme="fun", name="小桌子", age="3-4", level=2, minutes=8,
-         desc="四个角各有一条腿，上面是一块平平的方桌面，桌子下面是空的。",
-         tip="四条腿放在四个角，中间空一格。桌面先放四个角，再放四边，最后放中间。",
-         cam=CAM_3D,
+    flat(id="c-table", theme="fun", name="小桌子", age="3-4", level=2, minutes=8,
+         desc="七块排成桌面，下面两条腿各三块，两边各留出一格。",
          steps=[
-             st("前面两条腿：两块隔开一格放。", C(0, 0, 0, "brown"), C(2, 0, 0, "brown")),
-             st("后面两条腿：往后隔开一格，再放两块。", C(0, 2, 0, "brown"), C(2, 2, 0, "brown")),
-             st("四条腿上各放一块桌面。", C(0, 0, 1, "tan"), C(2, 0, 1, "tan"), C(0, 2, 1, "tan"), C(2, 2, 1, "tan")),
-             st("四条边的中间各吸一块。", C(1, 0, 1, "tan"), C(0, 1, 1, "tan"), C(2, 1, 1, "tan"), C(1, 2, 1, "tan")),
-             st("正中间吸一块，桌面平平的，桌子做好啦！", C(1, 1, 1, "tan")),
+             st("摆好左右两条桌腿。", row("brown", 1, 0, 0, 3, "z"), row("brown", 5, 0, 0, 3, "z")),
+             st("横排七块，连起桌腿。", row("tan", 0, 0, 3, 7)),
          ]),
 
     flat(id="c-chair", theme="fun", name="小椅子", age="3-4", level=1, minutes=4,
